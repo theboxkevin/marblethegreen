@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emerald Quest | Marble The Green</title>
+  <style>
+    :root {
+      --bg: #0b110e;
+      --surface: #141f19;
+      --border: #26382e;
+      --green: #4ade80;
+      --green-dark: #22c55e;
+      --text: #ecfdf5;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .top-bar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .back-btn {
+      background: var(--surface);
+      color: var(--green);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .back-btn:hover { border-color: var(--green); }
+    .title { font-weight: 800; color: var(--green); font-size: 1.15rem; }
+    .game-frame {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      background: #000;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+    /* Turn-based Battle Overlay */
+    #battle-ui {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #10241b 0%, #0b130f 100%);
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+    .battle-arena {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      flex: 1;
+    }
+    .combatant {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      width: 44%;
+      text-align: center;
+    }
+    .hp-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #09110c;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+      border: 1px solid var(--border);
+    }
+    .hp-bar-fill {
+      height: 100%;
+      background: var(--green);
+      width: 100%;
+      transition: width 0.25s;
+    }
+    .sprite-box {
+      font-size: 3.2rem;
+      margin: 8px 0;
+    }
+    .battle-log {
+      background: #09110c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      min-height: 54px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      color: #d1fae5;
+    }
+    .moves-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .move-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .move-btn:hover:not(:disabled) {
+      border-color: var(--green);
+      background: #1b2c23;
+    }
+    .move-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .move-sub { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 500; }
+    .controls-bar {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    strong { color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a class="back-btn" href="./">← Back to Games</a>
+    <div class="title">Emerald Quest</div>
+    <div id="hud-gems" style="font-weight: 700; color: #4ade80;">Gems: 0 / 3</div>
+  </div>
+
+  <div class="game-frame">
+    <canvas id="game" width="720" height="440"></canvas>
+
+    <!-- Turn-Based Creature Battle Screen -->
+    <div id="battle-ui">
+      <div class="battle-arena">
+        <div class="combatant">
+          <div style="font-weight: 800; color: #4ade80;" id="ally-name">Sproutle (Lv.5)</div>
+          <div class="hp-bar-bg"><div class="hp-bar-fill" id="ally-hp-bar"></div></div>
+          <div style="font-size: 0.8rem; color: #9ca3af;" id="ally-hp-text">40 / 40 HP</div>
+          <div class="sprite-box" id="ally-sprite">🌿</div>
+        </div>
+
+        <div style="font-weight: 900; color: #4ade80; font-size: 1.3rem;">VS</div>
+
+        <div class="combatant">
+          <div style="font-weight: 800; color: #f87171;" id="enemy-name">Wild Sparkbit</div>
+          <div class="hp-bar-bg"><div class="hp-bar-fill" id="enemy-hp-bar" style="background: #f87171;"></div></div>
+          <div style="font-size: 0.8rem; color: #9ca3af;" id="enemy-hp-text">30 / 30 HP</div>
+          <div class="sprite-box" id="enemy-sprite">⚡</div>
+        </div>
+      </div>
+
+      <div class="battle-log" id="battle-log">A wild foe appeared!</div>
+
+      <div class="moves-grid" id="moves-grid">
+        <button class="move-btn" onclick="playerMove('leaf')">
+          Emerald Slash
+          <span class="move-sub">Flora Strike • Strong vs Aqua</span>
+        </button>
+        <button class="move-btn" onclick="playerMove('dash')">
+          Sonic Spin-Tackle
+          <span class="move-sub">High Speed • Always strikes first</span>
+        </button>
+        <button class="move-btn" onclick="playerMove('shield')">
+          Prism Guard
+          <span class="move-sub">Blocks 75% damage + heals 8 HP</span>
+        </button>
+        <button class="move-btn" onclick="playerMove('run')">
+          Zoom Escape
+          <span class="move-sub">Dash away (Wild battles only)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <span><strong>Move:</strong> WASD / Arrows</span>
+    <span><strong>Spin-Dash:</strong> Hold Shift</span>
+    <span><strong>Blade Slash:</strong> Space</span>
+    <span><strong>Goal:</strong> Defeat all 3 Shrine Guardians!</span>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // Simple Web Audio Synth for zero-asset sound effects
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type, duration, vol = 0.08) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // Game State
+    const keys = {};
+    window.addEventListener("keydown", e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key === " " && !battle.active && !gameWon) triggerSlash();
+    });
+    window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+    const player = {
+      x: 90, y: 220, size: 22,
+      speed: 3.1,
+      dir: { x: 1, y: 0 },
+      slashTimer: 0,
+      stepCount: 0,
+      hp: 45, maxHp: 45,
+      level: 5,
+      gems: 0
+    };
+
+    // Speed Boost Rings (Sonic-inspired momentum)
+    const rings = [
+      { x: 220, y: 120, r: 14, boost: 0 },
+      { x: 460, y: 310, r: 14, boost: 0 },
+      { x: 350, y: 210, r: 14, boost: 0 }
+    ];
+
+    // Tall Grass Patches (Creature encounters)
+    const grassPatches = [
+      { x: 160, y: 260, w: 130, h: 110 },
+      { x: 410, y: 80, w: 140, h: 100 }
+    ];
+
+    // Cuttable Bushes (Zelda-inspired exploration)
+    let bushes = [
+      { x: 300, y: 140, w: 26, h: 26, heart: true },
+      { x: 300, y: 175, w: 26, h: 26, heart: false },
+      { x: 520, y: 220, w: 26, h: 26, heart: true },
+      { x: 180, y: 90, w: 26, h: 26, heart: false }
+    ];
+    let hearts = [];
+
+    // 3 Shrine Guardians
+    const guardians = [
+      { id: 0, name: "Pyro Guardian Ignis", type: "flame", sprite: "🔥", x: 340, y: 55, hp: 36, maxHp: 36, defeated: false },
+      { id: 1, name: "Tide Guardian Marina", type: "aqua", sprite: "💧", x: 635, y: 110, hp: 42, maxHp: 42, defeated: false },
+      { id: 2, name: "Volt Sovereign Rex", type: "volt", sprite: "👑", x: 635, y: 340, hp: 52, maxHp: 52, defeated: false }
+    ];
+
+    const wildPool = [
+      { name: "Wild Dewdrop", type: "aqua", sprite: "🫧", maxHp: 26 },
+      { name: "Wild Embercub", type: "flame", sprite: "🦊", maxHp: 28 },
+      { name: "Wild Zappup", type: "volt", sprite: "⚡", maxHp: 26 }
+    ];
+
+    let boostTimer = 0;
+    let gameWon = false;
+
+    function triggerSlash() {
+      if (player.slashTimer > 0) return;
+      player.slashTimer = 12;
+      playTone(520, "triangle", 0.12);
+
+      const sx = player.x + player.dir.x * 26;
+      const sy = player.y + player.dir.y * 26;
+
+      bushes = bushes.filter(b => {
+        const hit = Math.abs(sx - (b.x + b.w / 2)) < 28 && Math.abs(sy - (b.y + b.h / 2)) < 28;
+        if (hit) {
+          playTone(240, "sawtooth", 0.08);
+          if (b.heart) hearts.push({ x: b.x + 13, y: b.y + 13 });
+        }
+        return !hit;
+      });
+    }
+
+    // Battle System
+    const battle = {
+      active: false,
+      enemy: null,
+      isBoss: false,
+      bossRef: null,
+      busy: false
+    };
+
+    function startBattle(enemyData, isBoss = false, bossRef = null) {
+      battle.active = true;
+      battle.isBoss = isBoss;
+      battle.bossRef = bossRef;
+      battle.busy = false;
+      battle.enemy = {
+        name: enemyData.name,
+        type: enemyData.type,
+        sprite: enemyData.sprite,
+        hp: enemyData.maxHp,
+        maxHp: enemyData.maxHp
+      };
+
+      playTone(330, "square", 0.1);
+      setTimeout(() => playTone(440, "square", 0.15), 100);
+
+      document.getElementById("battle-ui").style.display = "flex";
+      document.getElementById("battle-log").textContent = isBoss
+        ? `${battle.enemy.name} challenges you for an Emerald Gem!`
+        : `${battle.enemy.name} jumped out of the tall grass!`;
+      updateBattleHUD();
+      setMovesDisabled(false);
+    }
+
+    function updateBattleHUD() {
+      document.getElementById("ally-name").textContent = `Sproutle (Lv.${player.level})`;
+      document.getElementById("ally-hp-text").textContent = `${Math.max(0, player.hp)} / ${player.maxHp} HP`;
+      document.getElementById("ally-hp-bar").style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+
+      document.getElementById("enemy-name").textContent = battle.enemy.name;
+      document.getElementById("enemy-sprite").textContent = battle.enemy.sprite;
+      document.getElementById("enemy-hp-text").textContent = `${Math.max(0, battle.enemy.hp)} / ${battle.enemy.maxHp} HP`;
+      document.getElementById("enemy-hp-bar").style.width = `${Math.max(0, (battle.enemy.hp / battle.enemy.maxHp) * 100)}%`;
+    }
+
+    function setMovesDisabled(disabled) {
+      document.querySelectorAll(".move-btn").forEach(btn => btn.disabled = disabled);
+    }
+
+    function playerMove(move) {
+      if (battle.busy) return;
+      battle.busy = true;
+      setMovesDisabled(true);
+
+      const log = document.getElementById("battle-log");
+      let guarding = false;
+
+      if (move === "run") {
+        if (battle.isBoss) {
+          log.textContent = "You can't dash away from a Shrine Guardian!";
+          setTimeout(() => { battle.busy = false; setMovesDisabled(false); }, 900);
+          return;
+        }
+        playTone(600, "sine", 0.15);
+        log.textContent = "Sproutle spin-dashed safely away!";
+        setTimeout(endBattle, 800);
+        return;
+      }
+
+      if (move === "leaf") {
+        let mult = battle.enemy.type === "aqua" ? 1.6 : (battle.enemy.type === "flame" ? 0.75 : 1);
+        const dmg = Math.round((11 + player.level * 1.5) * mult);
+        battle.enemy.hp -= dmg;
+        playTone(580, "triangle", 0.15);
+        log.textContent = mult > 1
+          ? `Emerald Slash hit super effectively for ${dmg} damage!`
+          : `Emerald Slash dealt ${dmg} damage!`;
+      } else if (move === "dash") {
+        const dmg = Math.round(9 + player.level * 1.2);
+        battle.enemy.hp -= dmg;
+        playTone(740, "square", 0.12);
+        log.textContent = `Sonic Spin-Tackle struck at lightning speed for ${dmg} damage!`;
+      } else if (move === "shield") {
+        guarding = true;
+        const heal = 8;
+        player.hp = Math.min(player.maxHp, player.hp + heal);
+        playTone(480, "sine", 0.2);
+        log.textContent = `Prism Guard raised! Recovered ${heal} HP.`;
+      }
+
+      updateBattleHUD();
+
+      if (battle.enemy.hp <= 0) {
+        setTimeout(() => {
+          playTone(523, "triangle", 0.12);
+          setTimeout(() => playTone(659, "triangle", 0.12), 120);
+          setTimeout(() => playTone(784, "triangle", 0.25), 240);
+
+          player.level += 1;
+          player.maxHp += 5;
+          player.hp = Math.min(player.maxHp, player.hp + 12);
+
+          if (battle.isBoss && battle.bossRef) {
+            battle.bossRef.defeated = true;
+            player.gems += 1;
+            document.getElementById("hud-gems").textContent = `Gems: ${player.gems} / 3`;
+            log.textContent = `Victory! Sproutle reached Lv.${player.level} and claimed an Emerald Gem!`;
+            if (player.gems >= 3) gameWon = true;
+          } else {
+            log.textContent = `Wild foe fainted! Sproutle leveled up to Lv.${player.level}!`;
+          }
+          updateBattleHUD();
+          setTimeout(endBattle, 1300);
+        }, 800);
+        return;
+      }
+
+      // Enemy Turn
+      setTimeout(() => {
+        const baseEnemyDmg = battle.isBoss ? 11 : 7;
+        const dmg = guarding ? Math.max(2, Math.round(baseEnemyDmg * 0.25)) : baseEnemyDmg;
+        player.hp -= dmg;
+        playTone(180, "sawtooth", 0.18);
+        log.textContent = `${battle.enemy.name} attacked for ${dmg} damage!`;
+        updateBattleHUD();
+
+        if (player.hp <= 0) {
+          setTimeout(() => {
+            log.textContent = "Sproutle fainted! Returning to the meadow camp to heal...";
+            setTimeout(() => {
+              player.hp = player.maxHp;
+              player.x = 90;
+              player.y = 220;
+              endBattle();
+            }, 1200);
+          }, 700);
+        } else {
+          setTimeout(() => {
+            battle.busy = false;
+            setMovesDisabled(false);
+          }, 700);
+        }
+      }, 950);
+    }
+
+    function endBattle() {
+      battle.active = false;
+      document.getElementById("battle-ui").style.display = "none";
+    }
+
+    // Main Overworld Loop
+    function update() {
+      if (battle.active || gameWon) return;
+
+      let dx = 0, dy = 0;
+      if (keys["w"] || keys["arrowup"]) dy -= 1;
+      if (keys["s"] || keys["arrowdown"]) dy += 1;
+      if (keys["a"] || keys["arrowleft"]) dx -= 1;
+      if (keys["d"] || keys["arrowright"]) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        dx /= len; dy /= len;
+        player.dir = { x: dx, y: dy };
+
+        const dashing = keys["shift"] || keys["x"];
+        const currentSpeed = player.speed * (dashing ? 1.75 : 1) * (boostTimer > 0 ? 1.5 : 1);
+
+        player.x = Math.max(20, Math.min(canvas.width - 20, player.x + dx * currentSpeed));
+        player.y = Math.max(20, Math.min(canvas.height - 20, player.y + dy * currentSpeed));
+        player.stepCount += 1;
+
+        // Check tall grass random encounters
+        const inGrass = grassPatches.some(g =>
+          player.x > g.x && player.x < g.x + g.w && player.y > g.y && player.y < g.y + g.h
+        );
+        if (inGrass && player.stepCount % 38 === 0 && Math.random() < 0.45) {
+          const pick = wildPool[Math.floor(Math.random() * wildPool.length)];
+          startBattle(pick, false, null);
+        }
+      }
+
+      if (player.slashTimer > 0) player.slashTimer--;
+      if (boostTimer > 0) boostTimer--;
+
+      // Speed rings collision
+      rings.forEach(ring => {
+        if (ring.boost > 0) ring.boost--;
+        if (Math.hypot(player.x - ring.x, player.y - ring.y) < ring.r + 12 && ring.boost === 0) {
+          ring.boost = 90;
+          boostTimer = 75;
+          playTone(880, "sine", 0.14);
+        }
+      });
+
+      // Heart pickups
+      hearts = hearts.filter(h => {
+        if (Math.hypot(player.x - h.x, player.y - h.y) < 20) {
+          player.hp = Math.min(player.maxHp, player.hp + 15);
+          playTone(660, "triangle", 0.15);
+          return false;
+        }
+        return true;
+      });
+
+      // Guardian collisions
+      guardians.forEach(g => {
+        if (!g.defeated && Math.hypot(player.x - g.x, player.y - g.y) < 28) {
+          startBattle(g, true, g);
+        }
+      });
+    }
+
+    function draw() {
+      // Meadow Ground
+      ctx.fillStyle = "#163022";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Dirt Path
+      ctx.fillStyle = "#2b261d";
+      ctx.fillRect(60, 200, 580, 40);
+      ctx.fillRect(320, 55, 40, 290);
+      ctx.fillRect(615, 110, 40, 230);
+
+      // Tall Grass Patches
+      grassPatches.forEach(g => {
+        ctx.fillStyle = "#1f4d34";
+        ctx.fillRect(g.x, g.y, g.w, g.h);
+        ctx.fillStyle = "#4ade80";
+        for (let gx = g.x + 10; gx < g.x + g.w - 8; gx += 22) {
+          for (let gy = g.y + 12; gy < g.y + g.h - 8; gy += 22) {
+            ctx.fillRect(gx, gy, 4, 10);
+            ctx.fillRect(gx + 6, gy + 3, 4, 8);
+          }
+        }
+      });
+
+      // Speed Rings
+      rings.forEach(ring => {
+        ctx.strokeStyle = ring.boost > 0 ? "#4ade80" : "#facc15";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Bushes
+      bushes.forEach(b => {
+        ctx.fillStyle = "#15803d";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      });
+
+      // Hearts
+      hearts.forEach(h => {
+        ctx.font = "18px sans-serif";
+        ctx.fillText("💚", h.x - 9, h.y + 6);
+      });
+
+      // Guardians
+      guardians.forEach(g => {
+        if (g.defeated) return;
+        ctx.fillStyle = "rgba(248, 113, 113, 0.2)";
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "24px sans-serif";
+        ctx.fillText(g.sprite, g.x - 12, g.y + 8);
+      });
+
+      // Player (Emerald Hero)
+      ctx.fillStyle = boostTimer > 0 ? "#fde047" : "#4ade80";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ecfdf5";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Companion Sproutle trailing slightly behind
+      ctx.fillStyle = "#86efac";
+      ctx.beginPath();
+      ctx.arc(player.x - player.dir.x * 18, player.y - player.dir.y * 18, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Energy Blade Arc
+      if (player.slashTimer > 0) {
+        ctx.strokeStyle = "#a7f3d0";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        const angle = Math.atan2(player.dir.y, player.dir.x);
+        ctx.arc(player.x, player.y, 28, angle - 0.9, angle + 0.9);
+        ctx.stroke();
+      }
+
+      // Top-left HP pill on Overworld
+      ctx.fillStyle = "rgba(11, 17, 14, 0.85)";
+      ctx.fillRect(12, 12, 170, 32);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 13px system-ui";
+      ctx.fillText(`Sproutle Lv.${player.level} | HP ${player.hp}/${player.maxHp}`, 22, 32);
+
+      // Win Screen Banner
+      if (gameWon) {
+        ctx.fillStyle = "rgba(11, 17, 14, 0.9)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "bold 34px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("ALL 3 EMERALD GEMS CLAIMED!", canvas.width / 2, 195);
+        ctx.fillStyle = "#ecfdf5";
+        ctx.font = "18px system-ui";
+        ctx.fillText(`Sproutle finished at Level ${player.level}. Refresh to play again!`, canvas.width / 2, 235);
+        ctx.textAlign = "start";
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
