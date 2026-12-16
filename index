@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marble The Green | Official Website</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #0f1713;
+      color: #e8f5e9;
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    h1 {
+      color: #4ade80;
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+    h2 {
+      color: #4ade80;
+      margin-top: 0;
+    }
+    .card {
+      background: #18241e;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      border: 1px solid #2a3d33;
+    }
+    .button {
+      display: inline-block;
+      background: #4ade80;
+      color: #0f1713;
+      padding: 10px 18px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 10px;
+      margin-right: 10px;
+    }
+    .button:hover {
+      background: #22c55e;
+    }
+    .button-outline {
+      background: transparent;
+      color: #4ade80;
+      border: 2px solid #4ade80;
+    }
+    .button-outline:hover {
+      background: #4ade80;
+      color: #0f1713;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Marble The Green</h1>
+    <p>The official hub for updates, exclusive vlogs, playable browser games, and the wiki.</p>
+    <a class="button" href="https://youtube.com" target="_blank">YouTube Channel</a>
+    <a class="button button-outline" href="https://miraheze.org" target="_blank">Official Wiki</a>
+  </header>
+
+  <div class="card">
+    <h2>Latest Updates</h2>
+    <p><strong>Welcome to the new site!</strong> Check back here for channel news, project announcements, and site updates.</p>
+  </div>
+
+  <div class="card">
+    <h2>Exclusive Vlogs</h2>
+    <p>Site-exclusive vlogs and behind-the-scenes videos you won't find anywhere else.</p>
+    <!-- Paste unlisted YouTube video embeds here when ready -->
+  </div>
+
+  <div class="card">
+    <h2>Games</h2>
+    <p>Playable HTML games built by Marble The Green:</p>
+    <ul>
+      <li><a href="games/game1.html" style="color: #4ade80;">Game 1 (Coming Soon)</a></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Official Wiki</h2>
+    <p>Explore lore, guides, and archives over on the official Miraheze wiki.</p>
+    <a class="button" href="https://miraheze.org" target="_blank">Visit the Miraheze Wiki</a>
+  </div>
+
+</body>
+</html>
