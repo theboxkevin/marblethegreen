@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Games | Marble The Green</title>
+  <style>
+    :root {
+      --bg: #0b110e;
+      --surface: #141f19;
+      --surface-hover: #1b2a22;
+      --border: #26382e;
+      --green: #4ade80;
+      --green-dark: #22c55e;
+      --text: #ecfdf5;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* Top Navigation Bar (Matches Homepage) */
+    nav {
+      background: rgba(11, 17, 14, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--green);
+      text-decoration: none;
+      letter-spacing: 0.3px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--surface);
+      color: var(--green);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+    }
+
+    /* Page Header */
+    .page-header {
+      margin-bottom: 32px;
+    }
+    .page-header h1 {
+      color: var(--green);
+      font-size: 2.4rem;
+      margin: 0 0 8px;
+    }
+    .page-header p {
+      color: var(--muted);
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    /* Games Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .game-card:hover {
+      border-color: var(--green);
+      transform: translateY(-2px);
+    }
+    .game-card.coming-soon {
+      opacity: 0.65;
+    }
+    .game-card.coming-soon:hover {
+      border-color: var(--border);
+      transform: none;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--green);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .badge.muted {
+      background: rgba(156, 163, 175, 0.15);
+      color: var(--muted);
+    }
+    .game-card h2 {
+      margin: 0 0 10px;
+      font-size: 1.4rem;
+      color: var(--text);
+    }
+    .game-card p {
+      color: var(--muted);
+      margin: 0 0 22px;
+      font-size: 0.95rem;
+    }
+    .play-btn {
+      display: inline-block;
+      text-align: center;
+      background: var(--green);
+      color: #09110c;
+      padding: 11px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      transition: background 0.2s;
+    }
+    .play-btn:hover {
+      background: var(--green-dark);
+    }
+    .disabled-btn {
+      display: inline-block;
+      text-align: center;
+      background: var(--border);
+      color: var(--muted);
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: not-allowed;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../">Marble The Green</a>
+      <div class="nav-links">
+        <a href="../">Home</a>
+        <a class="active" href="./">Games</a>
+        <a href="../#updates">Updates</a>
+        <a href="../#vlogs">Exclusive Vlogs</a>
+        <a href="https://miraheze.org" target="_blank">Wiki ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="page-header">
+      <h1>Browser Games</h1>
+      <p>Play interactive web games and projects created by Marble The Green—full screen, right in your browser.</p>
+    </div>
+
+    <div class="games-grid">
+      <!-- Game 1: Fame Tracker -->
+      <div class="game-card">
+        <div>
+          <span class="badge">Interactive Web</span>
+          <h2>Marble The Green Fame Tracker</h2>
+          <p>Explore the Strict Real-Interaction Web. Drag nodes, scroll to zoom, and find the shortest real-world co-star bridges to Marble The Green.</p>
+        </div>
+        <a class="play-btn" href="fame-tracker.html">Play Now</a>
+      </div>
+
+      <!-- Game 2: Placeholder for Future Game -->
+      <div class="game-card coming-soon">
+        <div>
+          <span class="badge muted">In Development</span>
+          <h2>Next Project</h2>
+          <p>A new browser game is in the works. Duplicate a <code>&lt;div class="game-card"&gt;</code> block here anytime you upload a new HTML file!</p>
+        </div>
+        <span class="disabled-btn">Coming Soon</span>
+      </div>
+    </div>
+
+    <footer>
+      Created by Marble The Green
+    </footer>
+  </main>
+
+</body>
+</html>
