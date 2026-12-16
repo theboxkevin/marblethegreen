@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Legend of Kenzie: Notes of the Spotlight</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #120d1d;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    border: 4px solid #ff6ec7;
+    border-radius: 8px;
+    box-shadow: 0 0 30px rgba(255, 110, 199, 0.45);
+    background: #000;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+  #controls-bar {
+    margin-top: 12px;
+    display: flex;
+    gap: 18px;
+    font-size: 13px;
+    color: #d8c2ff;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 110, 199, 0.3);
+  }
+  span.key {
+    background: #ff6ec7;
+    color: #120d1d;
+    font-weight: bold;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="game" width="768" height="576"></canvas>
+</div>
+
+<div id="controls-bar">
+  <div><span class="key">WASD / Arrows</span> Move</div>
+  <div><span class="key">SPACE / Z</span> Mic Slash</div>
+  <div><span class="key">SHIFT / X</span> Dance Dash</div>
+  <div><span class="key">R</span> Restart</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // Tile & Grid Constants (16x11 playable grid + 1 top HUD row = 16x12 of 48px tiles)
+  const TILE = 48;
+  const COLS = 16;
+  const ROWS = 11;
+  const HUD_H = 48;
+
+  // Simple WebAudio Retro Synth
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, type, duration, vol = 0.08, slideTo = null) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+    }
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  const sfx = {
+    slash: () => playTone(520, 'square', 0.12, 0.07, 180),
+    dash: () => playTone(300, 'triangle', 0.16, 0.09, 680),
+    hit: () => playTone(160, 'sawtooth', 0.18, 0.1, 70),
+    hurt: () => playTone(130, 'sawtooth', 0.3, 0.12, 55),
+    pickup: () => {
+      playTone(587.33, 'sine', 0.1, 0.1);
+      setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 90);
+    },
+    note: () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 'triangle', 0.25, 0.11), i * 110);
+      });
+    },
+    win: () => {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 'square', 0.3, 0.09), i * 130);
+      });
+    }
+  };
+
+  // Input Handling
+  const keys = {};
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (state.screen === 'title' && (e.code === 'Space' || e.code === 'Enter')) {
+      startGame();
+    } else if ((state.screen === 'gameover' || state.screen === 'victory') && e.code === 'KeyR') {
+      startGame();
+    } else if (state.screen === 'playing') {
+      if ((e.code === 'Space' || e.code === 'KeyZ') && player.attackTimer <= 0) {
+        triggerAttack();
+      }
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX') && player.dashCooldown <= 0) {
+        triggerDash();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  // World Map (2x2 rooms)
+  // Legend:
+  // '.' = walkable floor
+  // '#' = wall / stage barrier
+  // 'B' = cuttable rose bush / prop
+  // 'W' = water / fountain
+  // 'L' = locked Broadway stage door (opens when 3 notes collected)
+  const ROOMS = {
+    '0,0': {
+      name: 'STUDIO COURTYARD',
+      theme: 'courtyard',
+      grid: [
+        '################',
+        '#..B........B..#',
+        '#.WW........WW.#',
+        '#.WW..BBBB..WW.#',
+        '#.............. ',
+        '#.....BBBB..... ',
+        '#.............. ',
+        '#.WW........WW.#',
+        '#..B........B..#',
+        '#......  ......#',
+        '#######  #######'
+      ],
+      note: { id: 0, title: 'Phases Note', x: 2 * TILE + 24, y: 1 * TILE + 24, color: '#ff6ec7' },
+      enemies: [
+        { type: 'paparazzi', x: 450, y: 200 },
+        { type: 'paparazzi', x: 520, y: 380 }
+      ]
+    },
+    '1,0': {
+      name: 'BACKSTAGE LOUNGE',
+      theme: 'lounge',
+      grid: [
+        '################',
+        '#...#......#...#',
+        '#...#..BB..#...#',
+        '#......BB......#',
+        ' ......WW......#',
+        ' ......WW......#',
+        ' ......WW......#',
+        '#......BB......#',
+        '#...#..BB..#...#',
+        '#...#......#...#',
+        '#######  #######'
+      ],
+      note: { id: 1, title: 'Biting My Tongue Note', x: 13 * TILE + 24, y: 2 * TILE + 24, color: '#6ee7ff' },
+      enemies: [
+        { type: 'paparazzi', x: 300, y: 160 },
+        { type: 'spotlight', x: 560, y: 280 },
+        { type: 'paparazzi', x: 320, y: 420 }
+      ]
+    },
+    '0,1': {
+      name: 'REHEARSAL GARDEN',
+      theme: 'garden',
+      grid: [
+        '#######  #######',
+        '#......  ......#',
+        '#.BBBB....BBBB.#',
+        '#.B..B....B..B.#',
+        '#.............. ',
+        '#.....WWWW..... ',
+        '#.....WWWW..... ',
+        '#.B..B....B..B.#',
+        '#.BBBB....BBBB.#',
+        '#..............#',
+        '################'
+      ],
+      note: { id: 2, title: 'In Between Note', x: 2 * TILE + 24, y: 8 * TILE + 24, color: '#ffe66e' },
+      enemies: [
+        { type: 'spotlight', x: 220, y: 260 },
+        { type: 'spotlight', x: 540, y: 260 },
+        { type: 'paparazzi', x: 380, y: 440 }
+      ]
+    },
+    '1,1': {
+      name: 'BROADWAY STAGE (& JULIET)',
+      theme: 'broadway',
+      grid: [
+        '#######LL#######',
+        '#......LL......#',
+        '#..WW......WW..#',
+        '#..WW......WW..#',
+        ' ..............#',
+        ' ..............#',
+        ' ..............#',
+        '#..WW......WW..#',
+        '#..WW......WW..#',
+        '#..............#',
+        '################'
+      ],
+      note: null,
+      bossSpawn: { x: 460, y: 270 }
+    }
+  };
+
+  let state = {};
+  let player = {};
+  let particles = [];
+  let projectiles = [];
+  let pickups = [];
+  let roomEnemies = [];
+  let boss = null;
+  let bannerTimer = 0;
+  let bannerText = '';
+
+  function cloneRooms() {
+    const copy = {};
+    for (const k in ROOMS) {
+      copy[k] = {
+        ...ROOMS[k],
+        grid: ROOMS[k].grid.map(row => row.split('')),
+        note: ROOMS[k].note ? { ...ROOMS[k].note, collected: false } : null,
+        enemies: ROOMS[k].enemies ? ROOMS[k].enemies.map(e => ({ ...e })) : []
+      };
+    }
+    return copy;
+  }
+
+  function startGame() {
+    state = {
+      screen: 'playing',
+      rooms: cloneRooms(),
+      rx: 0,
+      ry: 0,
+      notesCollected: 0,
+      sparkles: 0,
+      bossDefeated: false
+    };
+    player = {
+      x: 384,
+      y: 288,
+      w: 28,
+      h: 28,
+      speed: 210,
+      dir: 'down',
+      hp: 6,
+      maxHp: 6,
+      invuln: 0,
+      attackTimer: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      animTime: 0
+    };
+    particles = [];
+    projectiles = [];
+    pickups = [];
+    enterRoom(0, 0);
+  }
+
+  function showBanner(text) {
+    bannerText = text;
+    bannerTimer = 2.4;
+  }
+
+  function enterRoom(rx, ry) {
+    state.rx = rx;
+    state.ry = ry;
+    projectiles = [];
+    pickups = [];
+    const room = currentRoom();
+    showBanner(room.name);
+
+    // Unlock Broadway gate if all 3 notes collected
+    if (state.notesCollected >= 3) {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (room.grid[r][c] === 'L') room.grid[r][c] = '.';
+        }
+      }
+    }
+
+    roomEnemies = (room.enemies || []).map(e => ({
+      ...e,
+      w: 30,
+      h: 30,
+      hp: e.type === 'spotlight' ? 3 : 2,
+      maxHp: e.type === 'spotlight' ? 3 : 2,
+      hurtTimer: 0,
+      aiTimer: Math.random() * 2,
+      vx: 0,
+      vy: 0
+    }));
+
+    if (room.bossSpawn && !state.bossDefeated) {
+      boss = {
+        x: room.bossSpawn.x,
+        y: room.bossSpawn.y,
+        w: 54,
+        h: 54,
+        hp: 14,
+        maxHp: 14,
+        hurtTimer: 0,
+        phaseTimer: 0,
+        vx: 95,
+        vy: 75,
+        locked: state.notesCollected < 3
+      };
+    } else {
+      boss = null;
+    }
+  }
+
+  function currentRoom() {
+    return state.rooms[`${state.rx},${state.ry}`];
+  }
+
+  function triggerAttack() {
+    player.attackTimer = 0.22;
+    sfx.slash();
+    const reach = 42;
+    let ax = player.x;
+    let ay = player.y;
+    if (player.dir === 'up') ay -= reach;
+    if (player.dir === 'down') ay += reach;
+    if (player.dir === 'left') ax -= reach;
+    if (player.dir === 'right') ax += reach;
+
+    // Cut bushes
+    const room = currentRoom();
+    const minC = Math.max(0, Math.floor((ax - 24) / TILE));
+    const maxC = Math.min(COLS - 1, Math.floor((ax + 24) / TILE));
+    const minR = Math.max(0, Math.floor((ay - 24) / TILE));
+    const maxR = Math.min(ROWS - 1, Math.floor((ay + 24) / TILE));
+
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        if (room.grid[r][c] === 'B') {
+          room.grid[r][c] = '.';
+          spawnParticles(c * TILE + 24, r * TILE + 24, '#ff6ec7', 10);
+          if (Math.random() < 0.45) {
+            pickups.push({
+              x: c * TILE + 24,
+              y: r * TILE + 24,
+              type: Math.random() < 0.5 ? 'heart' : 'sparkle'
+            });
+          }
+        }
+      }
+    }
+
+    // Hit enemies
+    roomEnemies.forEach(en => {
+      if (en.hurtTimer <= 0 && Math.hypot(en.x - ax, en.y - ay) < 48) {
+        en.hp -= 1;
+        en.hurtTimer = 0.28;
+        const ang = Math.atan2(en.y - player.y, en.x - player.x);
+        en.vx = Math.cos(ang) * 260;
+        en.vy = Math.sin(ang) * 260;
+        sfx.hit();
+        spawnParticles(en.x, en.y, '#fff', 8);
+      }
+    });
+
+    // Hit Boss
+    if (boss && !boss.locked && boss.hurtTimer <= 0 && Math.hypot(boss.x - ax, boss.y - ay) < 62) {
+      boss.hp -= 1;
+      boss.hurtTimer = 0.3;
+      sfx.hit();
+      spawnParticles(boss.x, boss.y, '#ffe66e', 14);
+      if (boss.hp <= 0) {
+        state.bossDefeated = true;
+        spawnParticles(boss.x, boss.y, '#ff6ec7', 40);
+        boss = null;
+        sfx.win();
+        setTimeout(() => { state.screen = 'victory'; }, 900);
+      }
+    }
+  }
+
+  function triggerDash() {
+    player.dashTimer = 0.16;
+    player.dashCooldown = 0.55;
+    player.invuln = Math.max(player.invuln, 0.22);
+    sfx.dash();
+    spawnParticles(player.x, player.y, '#6ee7ff', 10);
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 140;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.3 + Math.random() * 0.25,
+        color
+      });
+    }
+  }
+
+  function isSolid(x, y, w, h) {
+    const room = currentRoom();
+    const halfW = w * 0.42;
+    const halfH = h * 0.42;
+    const pts = [
+      [x - halfW, y - halfH],
+      [x + halfW, y - halfH],
+      [x - halfW, y + halfH],
+      [x + halfW, y + halfH]
+    ];
+    for (const [px, py] of pts) {
+      const c = Math.floor(px / TILE);
+      const r = Math.floor(py / TILE);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      const tile = room.grid[r][c];
+      if (tile === '#' || tile === 'B' || tile === 'W' || tile === 'L') return true;
+    }
+    return false;
+  }
+
+  function damagePlayer(amount) {
+    if (player.invuln > 0) return;
+    player.hp = Math.max(0, player.hp - amount);
+    player.invuln = 1.1;
+    sfx.hurt();
+    spawnParticles(player.x, player.y, '#ff3b6b', 14);
+    if (player.hp <= 0) {
+      state.screen = 'gameover';
+    }
+  }
+
+  function update(dt) {
+    if (state.screen !== 'playing') return;
+
+    if (bannerTimer > 0) bannerTimer -= dt;
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.attackTimer > 0) player.attackTimer -= dt;
+    if (player.dashCooldown > 0) player.dashCooldown -= dt;
+
+    // Movement
+    let dx = 0, dy = 0;
+    if (keys['ArrowUp'] || keys['KeyW']) { dy -= 1; player.dir = 'up'; }
+    if (keys['ArrowDown'] || keys['KeyS']) { dy += 1; player.dir = 'down'; }
+    if (keys['ArrowLeft'] || keys['KeyA']) { dx -= 1; player.dir = 'left'; }
+    if (keys['ArrowRight'] || keys['KeyD']) { dx += 1; player.dir = 'right'; }
+
+    if (player.dashTimer > 0) {
+      player.dashTimer -= dt;
+      dx = player.dir === 'left' ? -1 : player.dir === 'right' ? 1 : 0;
+      dy = player.dir === 'up' ? -1 : player.dir === 'down' ? 1 : 0;
+    }
+
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      dx /= len;
+      dy /= len;
+      player.animTime += dt * 10;
+      const spd = player.dashTimer > 0 ? player.speed * 2.4 : player.speed;
+
+      const nx = player.x + dx * spd * dt;
+      if (!isSolid(nx, player.y, player.w, player.h)) player.x = nx;
+
+      const ny = player.y + dy * spd * dt;
+      if (!isSolid(player.x, ny, player.w, player.h)) player.y = ny;
+    }
+
+    // Room Transitions
+    if (player.x > COLS * TILE - 10 && state.rx < 1) {
+      player.x = 24;
+      enterRoom(state.rx + 1, state.ry);
+    } else if (player.x < 10 && state.rx > 0) {
+      player.x = COLS * TILE - 24;
+      enterRoom(state.rx - 1, state.ry);
+    } else if (player.y > ROWS * TILE - 10 && state.ry < 1) {
+      player.y = 24;
+      enterRoom(state.rx, state.ry + 1);
+    } else if (player.y < 10 && state.ry > 0) {
+      player.y = ROWS * TILE - 24;
+      enterRoom(state.rx, state.ry - 1);
+    }
+
+    // Clamp inside outer walls
+    player.x = Math.max(18, Math.min(COLS * TILE - 18, player.x));
+    player.y = Math.max(18, Math.min(ROWS * TILE - 18, player.y));
+
+    // Note Collection
+    const room = currentRoom();
+    if (room.note && !room.note.collected) {
+      if (Math.hypot(player.x - room.note.x, player.y - room.note.y) < 34) {
+        room.note.collected = true;
+        state.notesCollected += 1;
+        sfx.note();
+        spawnParticles(room.note.x, room.note.y, room.note.color, 25);
+        if (state.notesCollected === 3) {
+          showBanner('ALL 3 GOLDEN NOTES FOUND! BROADWAY STAGE UNLOCKED!');
+        } else {
+          showBanner(`FOUND: ${room.note.title.toUpperCase()} (${state.notesCollected}/3)`);
+        }
+      }
+    }
+
+    // Pickups
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const p = pickups[i];
+      if (Math.hypot(player.x - p.x, player.y - p.y) < 28) {
+        sfx.pickup();
+        if (p.type === 'heart') player.hp = Math.min(player.maxHp, player.hp + 1);
+        else state.sparkles += 5;
+        pickups.splice(i, 1);
+      }
+    }
+
+    // Enemies Update
+    for (let i = roomEnemies.length - 1; i >= 0; i--) {
+      const en = roomEnemies[i];
+      if (en.hp <= 0) {
+        spawnParticles(en.x, en.y, '#ff6ec7', 16);
+        pickups.push({ x: en.x, y: en.y, type: Math.random() < 0.4 ? 'heart' : 'sparkle' });
+        roomEnemies.splice(i, 1);
+        continue;
+      }
+
+      if (en.hurtTimer > 0) {
+        en.hurtTimer -= dt;
+        const nx = en.x + en.vx * dt;
+        const ny = en.y + en.vy * dt;
+        if (!isSolid(nx, en.y, en.w, en.h)) en.x = nx;
+        if (!isSolid(en.x, ny, en.w, en.h)) en.y = ny;
+      } else {
+        en.aiTimer -= dt;
+        if (en.type === 'paparazzi') {
+          const ang = Math.atan2(player.y - en.y, player.x - en.x);
+          const spd = 85;
+          const nx = en.x + Math.cos(ang) * spd * dt;
+          const ny = en.y + Math.sin(ang) * spd * dt;
+          if (!isSolid(nx, en.y, en.w, en.h)) en.x = nx;
+          if (!isSolid(en.x, ny, en.w, en.h)) en.y = ny;
+        } else if (en.type === 'spotlight') {
+          if (en.aiTimer <= 0) {
+            en.aiTimer = 2.0;
+            const ang = Math.atan2(player.y - en.y, player.x - en.x);
+            projectiles.push({
+              x: en.x, y: en.y,
+              vx: Math.cos(ang) * 210,
+              vy: Math.sin(ang) * 210,
+              color: '#ffe66e',
+              life: 2.5
+            });
+          }
+        }
+      }
+
+      if (Math.hypot(player.x - en.x, player.y - en.y) < 28) {
+        damagePlayer(1);
+      }
+    }
+
+    // Boss Update ("The Phantom Critic")
+    if (boss) {
+      if (boss.locked) {
+        if (Math.hypot(player.x - boss.x, player.y - boss.y) < 90) {
+          showBanner('COLLECT ALL 3 GOLDEN NOTES TO CHALLENGE THE CRITIC!');
+        }
+      } else {
+        if (boss.hurtTimer > 0) boss.hurtTimer -= dt;
+        boss.phaseTimer += dt;
+        boss.x += boss.vx * dt;
+        boss.y += boss.vy * dt;
+        if (boss.x < 90 || boss.x > COLS * TILE - 90) boss.vx *= -1;
+        if (boss.y < 80 || boss.y > ROWS * TILE - 80) boss.vy *= -1;
+
+        if (boss.phaseTimer > 1.45) {
+          boss.phaseTimer = 0;
+          const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
+          [-0.28, 0, 0.28].forEach(offset => {
+            projectiles.push({
+              x: boss.x,
+              y: boss.y,
+              vx: Math.cos(baseAng + offset) * 240,
+              vy: Math.sin(baseAng + offset) * 240,
+              color: '#ff3b6b',
+              life: 3
+            });
+          });
+        }
+
+        if (Math.hypot(player.x - boss.x, player.y - boss.y) < 42) {
+          damagePlayer(1);
+        }
+      }
+    }
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.life -= dt;
+      if (pr.life <= 0 || isSolid(pr.x, pr.y, 8, 8)) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(player.x - pr.x, player.y - pr.y) < 20) {
+        damagePlayer(1);
+        projectiles.splice(i, 1);
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  // Drawing Helpers
+  function drawRoom() {
+    const room = currentRoom();
+    const palettes = {
+      courtyard: { floor1: '#2a1f3d', floor2: '#322547', wall: '#5e3a87', trim: '#ff6ec7' },
+      lounge: { floor1: '#1d2b3a', floor2: '#233447', wall: '#36587a', trim: '#6ee7ff' },
+      garden: { floor1: '#1e352f', floor2: '#244039', wall: '#3a6b5c', trim: '#ffe66e' },
+      broadway: { floor1: '#3b182b', floor2: '#471d34', wall: '#7a2852', trim: '#ffd700' }
+    };
+    const pal = palettes[room.theme];
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = c * TILE;
+        const y = r * TILE + HUD_H;
+        const tile = room.grid[r][c];
+
+        // Checkerboard stage floor
+        ctx.fillStyle = (r + c) % 2 === 0 ? pal.floor1 : pal.floor2;
+        ctx.fillRect(x, y, TILE, TILE);
+
+        if (tile === '#') {
+          ctx.fillStyle = pal.wall;
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = pal.trim;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        } else if (tile === 'B') {
+          // Cuttable Rose Bush
+          ctx.fillStyle = '#2d7a47';
+          ctx.beginPath();
+          ctx.arc(x + 24, y + 24, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff6ec7';
+          [[-6, -5], [7, -3], [0, 7]].forEach(([ox, oy]) => {
+            ctx.beginPath();
+            ctx.arc(x + 24 + ox, y + 24 + oy, 4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (tile === 'W') {
+          // Glowing Fountain / Stage Light Pool
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = 'rgba(147, 197, 253, 0.35)';
+          ctx.fillRect(x +
