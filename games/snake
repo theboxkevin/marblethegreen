@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #101713; color: #eef7ef; }
+  main { width: min(94vw, 560px); text-align: center; }
+  h1 { margin: 0 0 8px; letter-spacing: .08em; }
+  .stats { display: flex; justify-content: space-between; margin: 12px 2px; color: #c4d6c7; }
+  canvas { display: block; width: 100%; aspect-ratio: 1; background: #18251d; border: 2px solid #45634d; border-radius: 12px; box-shadow: 0 12px 40px #0006; }
+  .controls { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button { border: 0; border-radius: 9px; padding: 11px 18px; color: #102015; background: #8ee69d; font-weight: 700; cursor: pointer; }
+  button.secondary { background: #31483a; color: #eef7ef; }
+  p { color: #a9bcad; font-size: .9rem; line-height: 1.5; }
+  .pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 42px); gap: 5px; justify-content: center; margin: 12px auto 0; }
+  .pad button { padding: 0; font-size: 1.1rem; }
+  .pad button { padding: 0; font-size: 1rem; }
+  .pad .up { grid-column: 2; grid-row: 1; }
+  .pad .left { grid-column: 1; grid-row: 2; }
+  .pad .down { grid-column: 2; grid-row: 3; }
+  .pad .right { grid-column: 3; grid-row: 2; }
+  .pad .upleft { grid-column: 1; grid-row: 1; }
+  .pad .upright { grid-column: 3; grid-row: 1; }
+  .pad .downleft { grid-column: 1; grid-row: 3; }
+  .pad .downright { grid-column: 3; grid-row: 3; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐍 SNAKE</h1>
+  <div class="controls" style="margin:10px 0 16px">
+    <button id="classicMode">Classic</button>
+    <button id="versusMode" class="secondary">Versus</button>
+  </div>
+  <section id="versusPanel" hidden>
+    <div class="controls">
+      <button id="raceMode">Fruit Race</button>
+      <button id="timedMode" class="secondary">Timed Race</button>
+      <button id="tagMode" class="secondary">Tail Tag</button>
+    </div>
+    <div class="controls" id="raceSettings">
+      <label>Time limit (seconds) <input id="timeLimit" type="number" min="15" max="300" step="5" value="60" style="width:72px;padding:8px;border-radius:7px"></label>
+      <label>Fruit target <input id="fruitTarget" type="number" min="1" max="99" value="10" style="width:64px;padding:8px;border-radius:7px"></label>
+    </div>
+    <p id="versusHelp">Fruit Race: first player to collect the target wins.</p>
+    <div class="controls">
+      <button id="startVersus">Start versus</button>
+      <button id="resetVersus" class="secondary">Reset</button>
+    </div>
+  </section>
+  <div class="stats" id="classicStats"><span>Score: <strong id="score">0</strong></span><span>Best: <strong id="best">0</strong></span></div>
+  <div class="stats" id="versusStats" hidden>
+    <span>🟩 P1: <strong id="p1Score">0</strong></span>
+    <span id="versusClock">First to 10</span>
+    <span>🟦 P2: <strong id="p2Score">0</strong></span>
+  </div>
+  <canvas id="game" width="480" height="480" aria-label="Snake game board"></canvas>
+  <div class="controls" id="classicControls">
+    <button id="start">Start game</button>
+    <button id="pause" class="secondary">Pause</button>
+    <button id="restart" class="secondary">Restart</button>
+  </div>
+  <div class="pad" id="classicPad" aria-label="Touch controls">
+    <button class="upleft" data-dir="upleft" aria-label="Up left">↖</button>
+    <button class="up" data-dir="up" aria-label="Up">▲</button>
+    <button class="upright" data-dir="upright" aria-label="Up right">↗</button>
+    <button class="left" data-dir="left" aria-label="Left">◀</button>
+    <button class="right" data-dir="right" aria-label="Right">▶</button>
+    <button class="downleft" data-dir="downleft" aria-label="Down left">↙</button>
+    <button class="down" data-dir="down" aria-label="Down">▼</button>
+    <button class="downright" data-dir="downright" aria-label="Down right">↘</button>
+  </div>
+  <p id="classicHelp">Use arrows or WASD for straight movement. Hold two perpendicular direction keys together for diagonal movement, or use Q/E/Z/C. The board has an 80×80 grid, the snake is twice as thick as a grid cell, and each fruit fills a 2×2 patch. The snake is visually interpolated between grid steps; movement and collisions remain grid-based. Press Space to pause.</p>
+</main>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const startBtn = document.getElementById('start');
+  const pauseBtn = document.getElementById('pause');
+  // 80 × 80 cells gives the board twice the previous grid density.
+  const size = 6, cells = canvas.width / size, fruitSize = 2;
+  // Snake segments are drawn at twice the grid-cell width and height.
+  const dirs = {
+    up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0},
+    upleft:{x:-1,y:-1}, upright:{x:1,y:-1}, downleft:{x:-1,y:1}, downright:{x:1,y:1}
+  };
+  let snake, previousSnake = [], direction, nextDirection, food, score, best = 0, timer = null, running = false, ended = false;
+  let lastStepAt = 0;
+  const heldKeys = new Set();
+  try { best = Number(localStorage.getItem('snakeBest') || 0); } catch {}
+  bestEl.textContent = best;
+
+  function overlapsSnake(x, y, w = 1, h = 1) {
+    return snake.some(part => part.x >= x && part.x < x+w && part.y >= y && part.y < y+h);
+  }
+  function randomFood() {
+    let spot;
+    do {
+      spot = { x: Math.floor(Math.random() * (cells - fruitSize + 1)), y: Math.floor(Math.random() * (cells - fruitSize + 1)) };
+    } while (overlapsSnake(spot.x, spot.y, fruitSize, fruitSize));
+    return spot;
+  }
+  function reset() {
+    stop();
+    snake = [{x: 20, y: 20}, {x: 19, y: 20}, {x: 18, y: 20}, {x: 17, y: 20}];
+    previousSnake = snake.map(part => ({...part}));
+    lastStepAt = performance.now();
+    direction = {x: 1, y: 0}; nextDirection = direction;
+    score = 0; ended = false; food = randomFood();
+    scoreEl.textContent = score;
+    startBtn.textContent = 'Start game';
+    draw();
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; running = false; }
+  function speed() { return Math.max(52, (115 - score * 1.5) * 1.04); }
+  function start() {
+    if (running) return;
+    if (ended) reset();
+    running = true;
+    timer = setInterval(tick, speed());
+    startBtn.textContent = 'Playing…';
+    draw();
+  }
+  function pause() {
+    if (!running) return;
+    stop(); startBtn.textContent = 'Resume'; drawOverlay('Paused', 'Press Start or Space to continue');
+  }
+  function tick() {
+    previousSnake = snake.map(part => ({...part}));
+    lastStepAt = performance.now();
+    direction = nextDirection;
+    const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
+    const ate = head.x >= food.x && head.x < food.x + fruitSize && head.y >= food.y && head.y < food.y + fruitSize;
+    const body = ate ? snake : snake.slice(0, -1);
+    if (head.x < 0 || head.y < 0 || head.x >= cells || head.y >= cells || body.some(p => p.x === head.x && p.y === head.y)) {
+      stop(); ended = true; startBtn.textContent = 'Play again'; drawOverlay('Game over', `Score: ${score} · Press Start to try again`); return;
+    }
+    snake.unshift(head);
+    if (ate) {
+      score += 1; scoreEl.textContent = score;
+      if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem('snakeBest', best); } catch {} }
+      food = randomFood();
+      if (timer) { clearInterval(timer); timer = setInterval(tick, speed()); }
+    } else snake.pop();
+    draw();
+  }
+  function draw() {
+    const frameProgress = running ? Math.min(1, (performance.now() - lastStepAt) / speed()) : 1;
+    ctx.fillStyle = '#18251d'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#26382c'; ctx.lineWidth = 0.65;
+    for (let i = 1; i < cells; i++) {
+      ctx.beginPath(); ctx.moveTo(i*size, 0); ctx.lineTo(i*size, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i*size); ctx.lineTo(canvas.width, i*size); ctx.stroke();
+    }
+    // Fruit is a single glossy object occupying a full 2 × 2 cell area.
+    const fx = food.x*size, fy = food.y*size, fw = fruitSize*size;
+    ctx.fillStyle = '#a92f42'; ctx.beginPath(); ctx.roundRect(fx+1, fy+1, fw-2, fw-2, 8); ctx.fill();
+    ctx.fillStyle = '#ff6969'; ctx.beginPath(); ctx.arc(fx+fw*.48, fy+fw*.53, fw*.34, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#8ee69d'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fx+fw*.52, fy+3); ctx.quadraticCurveTo(fx+fw*.48, fy-2, fx+fw*.68, fy-1); ctx.stroke();
+    snake.forEach((part, i) => {
+      // Visual-only interpolation: the logical grid positions and collision checks stay untouched.
+      const from = i === 0 ? previousSnake[0] : (previousSnake[i - 1] || part);
+      const visualX = from.x + (part.x - from.x) * frameProgress;
+      const visualY = from.y + (part.y - from.y) * frameProgress;
+      const segmentSize = size * 2;
+      const inset = (segmentSize - size) / 2;
+      ctx.fillStyle = i === 0 ? '#c9ffae' : '#62c978';
+      ctx.beginPath();
+      ctx.roundRect(visualX*size-inset+0.35, visualY*size-inset+0.35,
+                    segmentSize-0.7, segmentSize-0.7, 3);
+      ctx.fill();
+    });
+    if (!running && !ended) drawOverlay('Ready?', 'Press Start to play');
+  }
+  function drawOverlay(title, subtitle) {
+    ctx.fillStyle = '#07100bcc'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#f2fff3'; ctx.font = 'bold 34px system-ui'; ctx.fillText(title, canvas.width/2, canvas.height/2-8);
+    ctx.fillStyle = '#c4d6c7'; ctx.font = '16px system-ui'; ctx.fillText(subtitle, canvas.width/2, canvas.height/2+25);
+  }
+  function setDirection(name) {
+    const d = dirs[name];
+    if (!d) return;
+    // Prevent an instant 180° reversal, including diagonal opposites.
+    if (d.x === -direction.x && d.y === -direction.y) return;
+    nextDirection = d;
+  }
+  const keyVectors = {
+    ArrowUp:{x:0,y:-1}, w:{x:0,y:-1}, W:{x:0,y:-1},
+    ArrowDown:{x:0,y:1}, s:{x:0,y:1}, S:{x:0,y:1},
+    ArrowLeft:{x:-1,y:0}, a:{x:-1,y:0}, A:{x:-1,y:0},
+    ArrowRight:{x:1,y:0}, d:{x:1,y:0}, D:{x:1,y:0}
+  };
+  function updateHeldDirection() {
+    let x = 0, y = 0;
+    for (const key of heldKeys) {
+      const v = keyVectors[key];
+      if (v) { x += v.x; y += v.y; }
+    }
+    x = Math.sign(x); y = Math.sign(y);
+    if (x === 0 && y === 0) return;
+    const name = Object.keys(dirs).find(k => dirs[k].x === x && dirs[k].y === y);
+    if (name) setDirection(name);
+  }
+  document.addEventListener('keydown', e => {
+    if (activeMode !== 'classic') return;
+    if (keyVectors[e.key]) {
+      e.preventDefault();
+      heldKeys.add(e.key);
+      updateHeldDirection();
+    } else {
+      const diagonals = {
+        q:'upleft', Q:'upleft', e:'upright', E:'upright',
+        z:'downleft', Z:'downleft', c:'downright', C:'downright'
+      };
+      if (diagonals[e.key]) { e.preventDefault(); setDirection(diagonals[e.key]); }
+    }
+    if (e.code === 'Space') { e.preventDefault(); running ? pause() : start(); }
+  });
+  document.addEventListener('keyup', e => {
+    if (activeMode !== 'classic') return;
+    if (heldKeys.delete(e.key)) updateHeldDirection();
+  });
+  window.addEventListener('blur', () => { heldKeys.clear(); heldP1.clear(); heldP2.clear(); });
+  document.querySelectorAll('[data-dir]').forEach(btn => btn.addEventListener('click', () => setDirection(btn.dataset.dir)));
+  startBtn.addEventListener('click', start);
+  pauseBtn.addEventListener('click', pause);
+  document.getElementById('restart').addEventListener('click', () => { reset(); start(); });
+  // Versus is a separate ruleset and renderer; Classic logic above remains unchanged.
+  let activeMode = 'classic';
+  let versusKind = 'race';
+  let versusRunning = false, versusEnded = false, versusLast = 0, versusAccumulator = 0;
+  let players = [], versusFruit = [], versusTimer = 60, versusScores = [0,0], tagCarrier = 0, tagTrail = [];
+  const p1Keys = {w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+  const p2Keys = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+  const heldP1 = new Set(), heldP2 = new Set();
+  const p1ScoreEl = document.getElementById('p1Score'), p2ScoreEl = document.getElementById('p2Score');
+  const versusClockEl = document.getElementById('versusClock');
+  const versusHelp = document.getElementById('versusHelp');
+  const versusPanel = document.getElementById('versusPanel');
+  const versusStats = document.getElementById('versusStats');
+  const classicStats = document.getElementById('classicStats');
+  const classicControls = document.getElementById('classicControls');
+  const classicPad = document.getElementById('classicPad');
+  const classicHelp = document.getElementById('classicHelp');
+  const raceSettings = document.getElementById('raceSettings');
+
+  function chooseVersus(kind) {
+    versusKind = kind;
+    ['raceMode','timedMode','tagMode'].forEach(id => document.getElementById(id).classList.add('secondary'));
+    document.getElementById(kind === 'race' ? 'raceMode' : kind === 'timed' ? 'timedMode' : 'tagMode').classList.remove('secondary');
+    raceSettings.hidden = kind === 'tag';
+    versusHelp.textContent = kind === 'race'
+      ? 'Fruit Race: first player to collect the target wins. Set the fruit target below.'
+      : kind === 'timed'
+      ? 'Timed Race: collect as much fruit as possible before the clock reaches zero. Set the time limit below.'
+      : 'Tail Tag: one player starts as IT. Tag the other by touching their head with your head. Collect gold sparks to charge a burst; a burst lets you cut through the arena edge and re-enter opposite. The tagged player becomes IT. First to 5 tags wins.';
+    versusClockEl.textContent = kind === 'race' ? 'Fruit Race' : kind === 'timed' ? '60s' : 'First to 5 tags';
+  }
+  function switchMode(mode) {
+    activeMode = mode;
+    const isVersus = mode === 'versus';
+    if (isVersus) stop();
+    versusPanel.hidden = !isVersus;
+    versusStats.hidden = !isVersus;
+    classicStats.hidden = isVersus;
+    classicControls.hidden = isVersus;
+    classicPad.hidden = isVersus;
+    classicHelp.hidden = isVersus;
+    document.getElementById('classicMode').classList.toggle('secondary', isVersus);
+    document.getElementById('versusMode').classList.toggle('secondary', !isVersus);
+    if (isVersus) { versusRunning = false; versusEnded = false; initVersus(); }
+    else { versusRunning = false; reset(); }
+  }
+  function vSpawnFood() {
+    let p;
+    do { p = {x:Math.floor(Math.random()*cells),y:Math.floor(Math.random()*cells)}; }
+    while (players.some(pl => pl.body.some(s => s.x===p.x && s.y===p.y)) || versusFruit.some(f=>f.x===p.x&&f.y===p.y));
+    return p;
+  }
+  function initVersus() {
+    versusRunning = false; versusEnded = false; versusAccumulator = 0;
+    players = [
+      {body:[{x:14,y:40},{x:13,y:40},{x:12,y:40},{x:11,y:40}],dir:{x:1,y:0},next:{x:1,y:0},prev:[],color:'#a9f58c',head:'#e0ffd2',charge:0,dash:false,tagCount:0},
+      {body:[{x:66,y:40},{x:67,y:40},{x:68,y:40},{x:69,y:40}],dir:{x:-1,y:0},next:{x:-1,y:0},prev:[],color:'#72c8ff',head:'#d6f1ff',charge:0,dash:false,tagCount:0}
+    ];
+    players.forEach(p=>p.prev=p.body.map(s=>({...s})));
+    versusScores=[0,0]; tagCarrier=0; tagTrail=[];
+    p1ScoreEl.textContent='0'; p2ScoreEl.textContent='0';
+    versusTimer=Math.max(15,Math.min(300,Number(document.getElementById('timeLimit').value)||60));
+    versusFruit = Array.from({length: versusKind==='tag'?3:5},vSpawnFood);
+    if (versusKind==='race') versusClockEl.textContent='First to '+Math.max(1,Number(document.getElementById('fruitTarget').value)||10);
+    if (versusKind==='timed') versusClockEl.textContent=versusTimer+'s';
+    if (versusKind==='tag') versusClockEl.textContent='P1 is IT';
+    drawVersus();
+  }
+  function setVDir(index, x, y) {
+    const p=players[index]; if(!p) return;
+    if(x===-p.dir.x && y===-p.dir.y) return;
+    p.next={x,y};
+  }
+  function updateVHeld(index) {
+    const set=index===0?heldP1:heldP2, map=index===0?p1Keys:p2Keys;
+    let x=0,y=0;
+    set.forEach(k=>{const v=map[k];if(v){x+=v[0];y+=v[1];}});
+    x=Math.sign(x);y=Math.sign(y);
+    if(x||y)setVDir(index,x,y);
+  }
+  function vEnd(message) { versusRunning=false;versusEnded=true;versusClockEl.textContent=message;drawVersus(message); }
+  function versusTick() {
+    players.forEach(p=>{p.prev=p.body.map(s=>({...s}));p.dir=p.next;});
+    const heads=players.map(p=>{
+      const distance = versusKind==='tag' && p.dash ? 2 : 1;
+      p.dash = false;
+      return {x:p.body[0].x+p.dir.x*distance,y:p.body[0].y+p.dir.y*distance};
+    });
+    if(versusKind==='tag') {
+      // Tag arena wraps at edges; a charged dash also crosses the boundary.
+      heads.forEach(h=>{h.x=(h.x+cells)%cells;h.y=(h.y+cells)%cells;});
+    }
+    const dead=[false,false];
+    heads.forEach((h,i)=>{
+      if(h.x<0||h.y<0||h.x>=cells||h.y>=cells)dead[i]=true;
+      const own=players[i].body.slice(0,-1);
+      if(own.some(s=>s.x===h.x&&s.y===h.y))dead[i]=true;
+      if(versusKind!=='tag' && players[1-i].body.some(s=>s.x===h.x&&s.y===h.y)) dead[i]=true;
+    });
+    if(versusKind==='tag') {
+      // The IT player's glowing recent trail is a temporary danger zone.
+      const runner=1-tagCarrier;
+      const runnerHead=heads[runner], itHead=heads[tagCarrier];
+      const touchedTrail=tagTrail.some(t=>t.x===runnerHead.x&&t.y===runnerHead.y);
+      if((itHead.x===runnerHead.x&&itHead.y===runnerHead.y)||touchedTrail) {
+        players[tagCarrier].tagCount++;
+        tagCarrier=runner;
+        tagTrail=[];
+        versusClockEl.textContent='P'+(tagCarrier+1)+' is IT · '+players[0].tagCount+'–'+players[1].tagCount;
+        if(players[0].tagCount>=5||players[1].tagCount>=5){vEnd('P'+(players[0].tagCount>=5?1:2)+' wins the tag match!');return;}
+      }
+      tagTrail.unshift({...heads[tagCarrier]});
+      tagTrail=tagTrail.slice(0,12);
+      heads.forEach((h,i)=>{
+        const fi=versusFruit.findIndex(f=>f.x===h.x&&f.y===h.y);
+        if(fi>=0){
+          versusFruit.splice(fi,1);
+          players[i].charge=Math.min(3,players[i].charge+1);
+          versusFruit.push(vSpawnFood());
+        }
+      });
+    } else {
+      heads.forEach((h,i)=>{
+        const fi=versusFruit.findIndex(f=>f.x===h.x&&f.y===h.y);
+        if(fi>=0){versusScores[i]++;versusFruit.splice(fi,1);versusFruit.push(vSpawnFood());}
+      });
+    }
+    if(dead[0]||dead[1]) {
+      if(dead[0]&&dead[1]){vEnd('Draw! Both snakes crashed.');return;}
+      vEnd('Player '+(dead[0]?2:1)+' wins!');return;
+    }
+    players.forEach((p,i)=>{
+      p.body.unshift(heads[i]);
+      const ate=versusKind!=='tag' && versusFruit.some(f=>f.x===heads[i].x&&f.y===heads[i].y);
+      if(!ate)p.body.pop();
+    });
+    p1ScoreEl.textContent=versusKind==='tag'?players[0].tagCount:versusScores[0];
+    p2ScoreEl.textContent=versusKind==='tag'?players[1].tagCount:versusScores[1];
+    if(versusKind==='race'&&versusScores.some(n=>n>=Math.max(1,Number(document.getElementById('fruitTarget').value)||10))){vEnd('Player '+(versusScores[0]>versusScores[1]?1:2)+' wins the race!');return;}
+    drawVersus();
+  }
+  function drawVersus(message='') {
+    ctx.fillStyle='#18251d';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#26382c';ctx.lineWidth=.65;
+    for(let i=1;i<cells;i++){ctx.beginPath();ctx.moveTo(i*size,0);ctx.lineTo(i*size,canvas.height);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*size);ctx.lineTo(canvas.width,i*size);ctx.stroke();}
+    versusFruit.forEach((f,i)=>{ctx.fillStyle=versusKind==='tag'?'#ffd45e':'#bd4050';ctx.beginPath();ctx.arc(f.x*size+size/2,f.y*size+size/2,size*.9,0,Math.PI*2);ctx.fill();});
+    if(versusKind==='tag') tagTrail.forEach((t,i)=>{ctx.fillStyle=`rgba(255,210,90,${.42*(1-i/12)})`;ctx.beginPath();ctx.arc(t.x*size+size/2,t.y*size+size/2,4,0,Math.PI*2);ctx.fill();});
+    players.forEach((p,i)=>p.body.forEach((s,j)=>{
+      const prev=p.prev[j]||s, t=versusRunning?Math.min(1,(performance.now()-versusLast)/115):1;
+      const x=prev.x+(s.x-prev.x)*t,y=prev.y+(s.y-prev.y)*t;
+      ctx.fillStyle=j===0?p.head:p.color;ctx.beginPath();ctx.roundRect(x*size-3,y*size-3,11,11,4);ctx.fill();
+    }));
+    if(versusKind==='tag') {
+      ctx.textAlign='left';ctx.font='bold 11px system-ui';ctx.fillStyle='#ffe39a';
+      ctx.fillText('P1 dash: '+players[0].charge+'  (Shift)',8,15);
+      ctx.textAlign='right';ctx.fillText('P2 dash: '+players[1].charge+'  (Enter)',472,15);
+    }
+    if(!versusRunning){ctx.fillStyle='#07100bcc';ctx.fillRect(0,0,480,480);ctx.textAlign='center';ctx.fillStyle='#f2fff3';ctx.font='bold 30px system-ui';ctx.fillText(message||(versusEnded?'Match over':'VERSUS'),240,224);ctx.fillStyle='#c4d6c7';ctx.font='15px system-ui';ctx.fillText(versusEnded?'Choose a mode or reset to play again':'P1: WASD   ·   P2: Arrow keys',240,254);}
+  }
+  function versusFrame(now) {
+    if(activeMode==='versus'&&versusRunning){
+      const step=115;
+      if(!versusLast)versusLast=now;
+      versusAccumulator+=Math.min(100,now-versusLast);versusLast=now;
+      while(versusAccumulator>=step&&versusRunning){versusAccumulator-=step;versusTick();}
+      if(versusKind==='timed'){
+        const elapsed=(now-(versusStartedAt||now))/1000;
+        const left=Math.max(0,Math.ceil(versusTimer-elapsed));
+        versusClockEl.textContent=left+'s remaining';
+        if(left===0)vEnd(versusScores[0]===versusScores[1]?'Time! It is a draw.':'Player '+(versusScores[0]>versusScores[1]?1:2)+' wins on points!');
+      }
+      drawVersus();
+    }
+    requestAnimationFrame(versusFrame);
+  }
+  let versusStartedAt=0;
+  document.getElementById('classicMode').addEventListener('click',()=>switchMode('classic'));
+  document.getElementById('versusMode').addEventListener('click',()=>switchMode('versus'));
+  document.getElementById('raceMode').addEventListener('click',()=>chooseVersus('race'));
+  document.getElementById('timedMode').addEventListener('click',()=>chooseVersus('timed'));
+  document.getElementById('tagMode').addEventListener('click',()=>chooseVersus('tag'));
+  document.getElementById('startVersus').addEventListener('click',()=>{
+    if(versusEnded)initVersus();
+    versusRunning=true;versusLast=performance.now();versusStartedAt=versusLast;versusAccumulator=0;drawVersus();
+  });
+  document.getElementById('resetVersus').addEventListener('click',initVersus);
+  document.addEventListener('keydown',e=>{
+    if(activeMode!=='versus')return;
+    if(p1Keys[e.key]){e.preventDefault();heldP1.add(e.key);updateVHeld(0);}
+    if(p2Keys[e.key]){e.preventDefault();heldP2.add(e.key);updateVHeld(1);}
+    if(versusKind==='tag' && e.key==='Shift' && players[0].charge>0){players[0].charge--;players[0].dash=true;}
+    if(versusKind==='tag' && e.key==='Enter' && players[1].charge>0){e.preventDefault();players[1].charge--;players[1].dash=true;}
+  });
+  document.addEventListener('keyup',e=>{
+    if(heldP1.delete(e.key))updateVHeld(0);
+    if(heldP2.delete(e.key))updateVHeld(1);
+  });
+  function animate() {
+    if (activeMode==='classic' && running) draw();
+    requestAnimationFrame(animate);
+  }
+  reset();
+  chooseVersus('race');
+  requestAnimationFrame(animate);
+  requestAnimationFrame(versusFrame);
+})();
+</script>
+</body>
+</html>
