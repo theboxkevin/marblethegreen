@@ -26,6 +26,8 @@
   }
   canvas {
     display: block;
+    width: 768px;
+    height: 576px;
     image-rendering: pixelated;
   }
   #controls-bar {
@@ -66,29 +68,47 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
-  // Tile & Grid Constants (16x11 playable grid + 1 top HUD row = 16x12 of 48px tiles)
+  // 16x11 playable grid + 1 top HUD row = 768x576
   const TILE = 48;
   const COLS = 16;
   const ROWS = 11;
   const HUD_H = 48;
 
-  // Simple WebAudio Retro Synth
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  function playTone(freq, type, duration, vol = 0.08, slideTo = null) {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if (slideTo) {
-      osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+  // Safe lazy WebAudio Retro Synth
+  let audioCtx = null;
+  function getAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
     }
-    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playTone(freq, type, duration, vol = 0.08, slideTo = null) {
+    const ac = getAudio();
+    if (!ac) return;
+    try {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + duration);
+    } catch (_) {}
   }
 
   const sfx = {
@@ -135,12 +155,6 @@
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
   // World Map (2x2 rooms)
-  // Legend:
-  // '.' = walkable floor
-  // '#' = wall / stage barrier
-  // 'B' = cuttable rose bush / prop
-  // 'W' = water / fountain
-  // 'L' = locked Broadway stage door (opens when 3 notes collected)
   const ROOMS = {
     '0,0': {
       name: 'STUDIO COURTYARD',
@@ -155,7 +169,7 @@
         '#.............. ',
         '#.WW........WW.#',
         '#..B........B..#',
-        '#......  ......#',
+        '#..............#',
         '#######  #######'
       ],
       note: { id: 0, title: 'Phases Note', x: 2 * TILE + 24, y: 1 * TILE + 24, color: '#ff6ec7' },
@@ -192,7 +206,7 @@
       theme: 'garden',
       grid: [
         '#######  #######',
-        '#......  ......#',
+        '#..............#',
         '#.BBBB....BBBB.#',
         '#.B..B....B..B.#',
         '#.............. ',
@@ -211,7 +225,7 @@
       ]
     },
     '1,1': {
-      name: 'BROADWAY STAGE (& JULIET)',
+      name: 'BROADWAY STAGE',
       theme: 'broadway',
       grid: [
         '#######LL#######',
@@ -231,7 +245,7 @@
     }
   };
 
-  let state = {};
+  let state = { screen: 'title' };
   let player = {};
   let particles = [];
   let projectiles = [];
@@ -298,7 +312,6 @@
     const room = currentRoom();
     showBanner(room.name);
 
-    // Unlock Broadway gate if all 3 notes collected
     if (state.notesCollected >= 3) {
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
@@ -353,7 +366,6 @@
     if (player.dir === 'left') ax -= reach;
     if (player.dir === 'right') ax += reach;
 
-    // Cut bushes
     const room = currentRoom();
     const minC = Math.max(0, Math.floor((ax - 24) / TILE));
     const maxC = Math.min(COLS - 1, Math.floor((ax + 24) / TILE));
@@ -376,7 +388,6 @@
       }
     }
 
-    // Hit enemies
     roomEnemies.forEach(en => {
       if (en.hurtTimer <= 0 && Math.hypot(en.x - ax, en.y - ay) < 48) {
         en.hp -= 1;
@@ -389,7 +400,6 @@
       }
     });
 
-    // Hit Boss
     if (boss && !boss.locked && boss.hurtTimer <= 0 && Math.hypot(boss.x - ax, boss.y - ay) < 62) {
       boss.hp -= 1;
       boss.hurtTimer = 0.3;
@@ -466,7 +476,6 @@
     if (player.attackTimer > 0) player.attackTimer -= dt;
     if (player.dashCooldown > 0) player.dashCooldown -= dt;
 
-    // Movement
     let dx = 0, dy = 0;
     if (keys['ArrowUp'] || keys['KeyW']) { dy -= 1; player.dir = 'up'; }
     if (keys['ArrowDown'] || keys['KeyS']) { dy += 1; player.dir = 'down'; }
@@ -508,11 +517,9 @@
       enterRoom(state.rx, state.ry - 1);
     }
 
-    // Clamp inside outer walls
     player.x = Math.max(18, Math.min(COLS * TILE - 18, player.x));
     player.y = Math.max(18, Math.min(ROWS * TILE - 18, player.y));
 
-    // Note Collection
     const room = currentRoom();
     if (room.note && !room.note.collected) {
       if (Math.hypot(player.x - room.note.x, player.y - room.note.y) < 34) {
@@ -528,7 +535,6 @@
       }
     }
 
-    // Pickups
     for (let i = pickups.length - 1; i >= 0; i--) {
       const p = pickups[i];
       if (Math.hypot(player.x - p.x, player.y - p.y) < 28) {
@@ -539,7 +545,6 @@
       }
     }
 
-    // Enemies Update
     for (let i = roomEnemies.length - 1; i >= 0; i--) {
       const en = roomEnemies[i];
       if (en.hp <= 0) {
@@ -584,7 +589,6 @@
       }
     }
 
-    // Boss Update ("The Phantom Critic")
     if (boss) {
       if (boss.locked) {
         if (Math.hypot(player.x - boss.x, player.y - boss.y) < 90) {
@@ -619,7 +623,6 @@
       }
     }
 
-    // Projectiles
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.x += pr.vx * dt;
@@ -635,7 +638,6 @@
       }
     }
 
-    // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
       pt.x += pt.vx * dt;
@@ -645,7 +647,6 @@
     }
   }
 
-  // Drawing Helpers
   function drawRoom() {
     const room = currentRoom();
     const palettes = {
@@ -662,7 +663,6 @@
         const y = r * TILE + HUD_H;
         const tile = room.grid[r][c];
 
-        // Checkerboard stage floor
         ctx.fillStyle = (r + c) % 2 === 0 ? pal.floor1 : pal.floor2;
         ctx.fillRect(x, y, TILE, TILE);
 
@@ -673,7 +673,6 @@
           ctx.lineWidth = 2;
           ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
         } else if (tile === 'B') {
-          // Cuttable Rose Bush
           ctx.fillStyle = '#2d7a47';
           ctx.beginPath();
           ctx.arc(x + 24, y + 24, 18, 0, Math.PI * 2);
@@ -685,8 +684,280 @@
             ctx.fill();
           });
         } else if (tile === 'W') {
-          // Glowing Fountain / Stage Light Pool
           ctx.fillStyle = '#2563eb';
           ctx.fillRect(x, y, TILE, TILE);
           ctx.fillStyle = 'rgba(147, 197, 253, 0.35)';
-          ctx.fillRect(x +
+          ctx.fillRect(x + 6, y + 6, TILE - 12, TILE - 12);
+        } else if (tile === 'L') {
+          ctx.fillStyle = '#ffd700';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = '#120d1d';
+          ctx.font = 'bold 16px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('LOCK', x + 24, y + 30);
+        }
+      }
+    }
+
+    if (room.note && !room.note.collected) {
+      const bob = Math.sin(performance.now() / 220) * 5;
+      const nx = room.note.x;
+      const ny = room.note.y + HUD_H + bob;
+      ctx.save();
+      ctx.shadowColor = room.note.color;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = room.note.color;
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('♫', nx, ny + 10);
+      ctx.restore();
+    }
+  }
+
+  function drawKenzie() {
+    if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) return;
+
+    const px = player.x;
+    const py = player.y + HUD_H;
+    const bob = Math.sin(player.animTime) * 2;
+
+    ctx.save();
+    ctx.translate(px, py + bob);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff6ec7';
+    ctx.fillRect(-10, -4, 20, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-4, -4, 8, 14);
+
+    ctx.fillStyle = '#4a2511';
+    ctx.fillRect(-12, -18, 24, 22);
+
+    ctx.fillStyle = '#f7c8a8';
+    ctx.fillRect(-9, -15, 18, 13);
+
+    ctx.fillStyle = '#1a1110';
+    if (player.dir !== 'up') {
+      ctx.fillRect(-5, -10, 3, 3);
+      ctx.fillRect(3, -10, 3, 3);
+    }
+
+    ctx.fillStyle = '#ff6ec7';
+    ctx.fillRect(-6, -19, 12, 4);
+
+    if (player.attackTimer > 0) {
+      ctx.strokeStyle = '#6ee7ff';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      let startAng = 0;
+      if (player.dir === 'right') startAng = -Math.PI / 3;
+      if (player.dir === 'down') startAng = Math.PI / 6;
+      if (player.dir === 'left') startAng = (2 * Math.PI) / 3;
+      if (player.dir === 'up') startAng = -(5 * Math.PI) / 6;
+      ctx.arc(0, 0, 36, startAng, startAng + Math.PI / 1.5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(Math.cos(startAng + 0.5) * 32, Math.sin(startAng + 0.5) * 32, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEntities() {
+    pickups.forEach(p => {
+      const py = p.y + HUD_H + Math.sin(performance.now() / 180) * 3;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = p.type === 'heart' ? '#ff6ec7' : '#ffe66e';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText(p.type === 'heart' ? '♥' : '★', p.x, py + 6);
+      ctx.restore();
+    });
+
+    roomEnemies.forEach(en => {
+      const ey = en.y + HUD_H;
+      ctx.save();
+      ctx.translate(en.x, ey);
+      ctx.fillStyle = en.hurtTimer > 0 ? '#fff' : (en.type === 'paparazzi' ? '#334155' : '#eab308');
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(en.type === 'paparazzi' ? 'CAM' : 'RAY', 0, 4);
+      ctx.restore();
+    });
+
+    if (boss) {
+      const by = boss.y + HUD_H;
+      ctx.save();
+      ctx.translate(boss.x, by);
+      ctx.fillStyle = boss.locked ? '#475569' : (boss.hurtTimer > 0 ? '#fff' : '#9333ea');
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(boss.locked ? 'LOCKED' : 'CRITIC', 0, 4);
+
+      if (!boss.locked) {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(-35, -42, 70, 8);
+        ctx.fillStyle = '#ff3b6b';
+        ctx.fillRect(-34, -41, 68 * (boss.hp / boss.maxHp), 6);
+      }
+      ctx.restore();
+    }
+
+    projectiles.forEach(pr => {
+      ctx.fillStyle = pr.color;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y + HUD_H, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    particles.forEach(pt => {
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - 2, pt.y + HUD_H - 2, 4, 4);
+    });
+  }
+
+  function drawHUD() {
+    ctx.fillStyle = '#0c0814';
+    ctx.fillRect(0, 0, canvas.width, HUD_H);
+    ctx.strokeStyle = '#ff6ec7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, HUD_H);
+    ctx.lineTo(canvas.width, HUD_H);
+    ctx.stroke();
+
+    ctx.font = '18px monospace';
+    ctx.textAlign = 'left';
+    let heartsStr = '';
+    for (let i = 0; i < player.maxHp; i++) {
+      heartsStr += i < player.hp ? '♥ ' : '♡ ';
+    }
+    ctx.fillStyle = '#ff6ec7';
+    ctx.fillText(heartsStr, 16, 30);
+
+    ctx.fillStyle = '#ffe66e';
+    ctx.fillText(`NOTES: ${state.notesCollected}/3 ♫`, 210, 30);
+
+    ctx.fillStyle = '#6ee7ff';
+    ctx.fillText(`SPARKLES: ${state.sparkles}`, 380, 30);
+
+    const mapX = 690;
+    const mapY = 10;
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 2; c++) {
+        ctx.fillStyle = (state.rx === c && state.ry === r) ? '#ff6ec7' : '#2d2145';
+        ctx.fillRect(mapX + c * 26, mapY + r * 14, 22, 11);
+      }
+    }
+
+    if (bannerTimer > 0) {
+      ctx.fillStyle = 'rgba(12, 8, 20, 0.82)';
+      ctx.fillRect(140, HUD_H + 14, canvas.width - 280, 34);
+      ctx.strokeStyle = '#ff6ec7';
+      ctx.strokeRect(140, HUD_H + 14, canvas.width - 280, 34);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 14px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(bannerText, canvas.width / 2, HUD_H + 36);
+    }
+  }
+
+  function drawOverlayScreen(title, subtitle, prompt) {
+    ctx.fillStyle = '#120d1d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff6ec7';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText(title, canvas.width / 2, 210);
+
+    ctx.fillStyle = '#e2d4ff';
+    ctx.font = '16px monospace';
+    subtitle.forEach((line, i) => {
+      ctx.fillText(line, canvas.width / 2, 265 + i * 26);
+    });
+
+    if (Math.floor(performance.now() / 450) % 2 === 0) {
+      ctx.fillStyle = '#ffe66e';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(prompt, canvas.width / 2, 410);
+    }
+  }
+
+  let lastTime = performance.now();
+
+  function loop(now) {
+    try {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.screen === 'title') {
+        drawOverlayScreen(
+          'THE LEGEND OF KENZIE',
+          [
+            'Notes of the Spotlight',
+            '',
+            'Recover the 3 Golden Notes across the Studio & Garden,',
+            'dodge the paparazzi, and take center stage on Broadway!'
+          ],
+          'PRESS [SPACE] OR [ENTER] TO START'
+        );
+      } else if (state.screen === 'playing') {
+        update(dt);
+        drawRoom();
+        drawEntities();
+        drawKenzie();
+        drawHUD();
+      } else if (state.screen === 'gameover') {
+        drawOverlayScreen(
+          'CURTAIN CALL!',
+          ['The spotlights overwhelmed Kenzie.', `Final Sparkles: ${state.sparkles}`],
+          'PRESS [R] TO TRY AGAIN'
+        );
+      } else if (state.screen === 'victory') {
+        drawOverlayScreen(
+          'STANDING OVATION!',
+          [
+            'Kenzie defeated The Phantom Critic and owned the Broadway stage!',
+            `Notes Collected: 3/3  |  Sparkles: ${state.sparkles}`
+          ],
+          'PRESS [R] TO PLAY AGAIN'
+        );
+      }
+    } catch (err) {
+      ctx.fillStyle = '#120d1d';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#ff6ec7';
+      ctx.font = '16px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Game error: ' + err.message, canvas.width / 2, canvas.height / 2);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
