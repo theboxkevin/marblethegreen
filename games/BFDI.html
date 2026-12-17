@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BFDI Season 1 Simulator</title>
+  <title>BFDI Season 1 — Complete Simulator</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: linear-gradient(180deg, #74c0fc 0%, #a5d8ff 45%, #8ce99a 45%, #51cf66 100%);
+      background: linear-gradient(180deg, #74c0fc 0%, #b2f2bb 55%, #51cf66 100%);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 18px 12px 32px;
+      padding: 18px 12px 36px;
       color: #1b2a19;
     }
     .app {
       width: 100%;
-      max-width: 960px;
-      background: rgba(255, 255, 255, 0.94);
-      border: 4px solid #2b2d42;
+      max-width: 1020px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 4px solid #1e293b;
       border-radius: 18px;
       padding: 20px;
       box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28);
@@ -30,251 +30,257 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 3px solid #2b2d42;
+      border-bottom: 3px solid #1e293b;
       padding-bottom: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       gap: 10px;
     }
-    h1 {
-      font-size: 1.65rem;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #1e293b;
-    }
+    h1 { font-size: 1.55rem; font-weight: 900; color: #0f172a; }
     .badge {
-      background: #2b2d42;
+      background: #1e293b;
       color: #ffd166;
       font-weight: 800;
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     .btn {
-      background: #38b000;
+      background: #2f9e44;
       color: #fff;
-      border: 3px solid #1b2a19;
+      border: 3px solid #0f172a;
       border-radius: 10px;
-      padding: 10px 18px;
+      padding: 9px 16px;
       font-weight: 800;
-      font-size: 1rem;
+      font-size: 0.95rem;
       cursor: pointer;
       transition: transform 0.1s, background 0.15s;
     }
-    .btn:hover { background: #2d9100; transform: translateY(-1px); }
-    .btn:active { transform: translateY(1px); }
-    .btn-secondary { background: #4361ee; }
-    .btn-secondary:hover { background: #3046c4; }
-    .btn-danger { background: #e63946; }
-    .btn-danger:hover { background: #c1121f; }
+    .btn:hover { background: #2b8a3e; transform: translateY(-1px); }
+    .btn-blue { background: #1c7ed6; }
+    .btn-blue:hover { background: #1971c2; }
+    .btn-red { background: #e03131; }
+    .btn-red:hover { background: #c92a2a; }
+    .btn-gold { background: #f08c00; color: #fff; }
+    .btn-gold:hover { background: #e67700; }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 9px;
       margin-top: 12px;
     }
     .char-card {
       background: #f8fafc;
       border: 3px solid #334155;
       border-radius: 12px;
-      padding: 10px 6px;
+      padding: 9px 6px;
       text-align: center;
       cursor: pointer;
-      transition: transform 0.12s, border-color 0.12s, background 0.12s;
+      transition: transform 0.12s, border-color 0.12s;
+      position: relative;
     }
-    .char-card:hover {
-      transform: translateY(-3px);
-      background: #e0f2fe;
-      border-color: #0284c7;
-    }
-    .char-card.selected {
-      background: #dcfce7;
-      border-color: #16a34a;
-      box-shadow: 0 0 0 3px #86efac;
-    }
-    .char-card.eliminated {
-      opacity: 0.42;
-      filter: grayscale(1);
-      pointer-events: none;
+    .char-card:hover { transform: translateY(-2px); background: #e7f5ff; border-color: #1971c2; }
+    .char-card.selected { background: #d3f9d8; border-color: #2f9e44; box-shadow: 0 0 0 3px #8ce99a; }
+    .char-card.eliminated { opacity: 0.45; filter: grayscale(1); }
+    .token-pill {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: #ffd43b;
+      color: #0f172a;
+      border: 2px solid #0f172a;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 1px 5px;
     }
     .icon-circle {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      margin: 0 auto 6px;
-      border: 3px solid #1e293b;
+      margin: 0 auto 5px;
+      border: 3px solid #0f172a;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.4rem;
+      font-size: 1.3rem;
       font-weight: 900;
       color: #fff;
       text-shadow: 0 1px 2px rgba(0,0,0,0.45);
     }
-    .char-name { font-weight: 800; font-size: 0.88rem; }
+    .char-name { font-weight: 800; font-size: 0.85rem; }
     .team-tag {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       padding: 2px 6px;
       border-radius: 6px;
       display: inline-block;
-      margin-top: 4px;
+      margin-top: 3px;
       color: #fff;
     }
-    .team-cherries { background: #dc2626; }
-    .team-grapes { background: #7c3aed; }
-    .team-merge { background: #0284c7; }
+    .t-cherries { background: #e03131; }
+    .t-grapes { background: #7048e8; }
+    .t-merge { background: #1098ad; }
+    .t-tlc { background: #495057; }
+
     .panel {
       background: #f1f5f9;
-      border: 3px solid #2b2d42;
+      border: 3px solid #1e293b;
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
       margin-top: 12px;
     }
-    canvas {
-      display: block;
-      margin: 12px auto;
-      border: 3px solid #2b2d42;
-      border-radius: 12px;
-      background: #dbeafe;
-      max-width: 100%;
+    .alert-box {
+      border: 2px solid #0f172a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      font-weight: 700;
     }
+    .alert-loser { background: #ffe3e3; color: #862e9c; border-color: #c92a2a; color: #9b2c2c; }
+    .alert-elim { background: #fff3bf; border-color: #e67700; color: #663c00; }
+    .alert-token { background: #d3f9d8; border-color: #2f9e44; color: #1b4332; }
+
+    .vote-list {
+      background: #ffffff;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.88rem;
+    }
+    .vote-item {
+      padding: 4px 0;
+      border-bottom: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vote-item:last-child { border-bottom: none; }
+
     .log-box {
-      background: #1e293b;
+      background: #0f172a;
       color: #f8fafc;
       border-radius: 10px;
       padding: 12px 14px;
       font-family: ui-monospace, monospace;
-      font-size: 0.9rem;
-      max-height: 190px;
+      font-size: 0.85rem;
+      max-height: 210px;
       overflow-y: auto;
       line-height: 1.45;
       margin-top: 10px;
     }
-    .vote-bar-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 8px 0;
-      font-weight: 700;
-    }
-    .vote-label { width: 110px; }
-    .vote-track {
-      flex: 1;
-      height: 22px;
-      background: #cbd5e1;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 2px solid #1e293b;
-    }
-    .vote-fill {
-      height: 100%;
-      background: #ef4444;
-      color: #fff;
-      font-size: 0.8rem;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding-right: 8px;
-      transition: width 0.5s ease;
-    }
     .center { text-align: center; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 12px; }
+    canvas { display: block; margin: 12px auto; border: 3px solid #1e293b; border-radius: 12px; background: #dbeafe; max-width: 100%; }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
       <h1>BFDI Season 1 Simulator</h1>
-      <div class="badge" id="statusBadge">Pick Your Contestant</div>
+      <div class="badge" id="statusBadge">Pick Contestant</div>
     </header>
     <div id="screen"></div>
   </div>
 
 <script>
-// Full BFDI Season 1 starting cast (20 contestants)
-const CAST_DATA = [
-  { name: 'Blocky',     color: '#dc2626', icon: 'B', team: 'cherries', skill: 0.65, social: 0.35, prank: 0.9 },
-  { name: 'Bubble',     color: '#60a5fa', icon: 'O', team: 'cherries', skill: 0.50, social: 0.85, prank: 0.1 },
-  { name: 'Coiny',      color: '#d97706', icon: '¢', team: 'grapes',   skill: 0.65, social: 0.60, prank: 0.5 },
-  { name: 'Eraser',     color: '#f472b6', icon: 'E', team: 'cherries', skill: 0.58, social: 0.55, prank: 0.4 },
-  { name: 'Firey',      color: '#f97316', icon: 'F', team: 'cherries', skill: 0.72, social: 0.68, prank: 0.3 },
-  { name: 'Flower',     color: '#ec4899', icon: '*', team: 'cherries', skill: 0.55, social: 0.15, prank: 0.8 },
-  { name: 'Golf Ball',  color: '#94a3b8', icon: 'G', team: 'grapes',   skill: 0.82, social: 0.30, prank: 0.2 },
-  { name: 'Ice Cube',   color: '#38bdf8', icon: 'I', team: 'cherries', skill: 0.48, social: 0.72, prank: 0.1 },
-  { name: 'Leafy',      color: '#22c55e', icon: 'L', team: 'grapes',   skill: 0.78, social: 0.90, prank: 0.1 },
-  { name: 'Match',      color: '#ef4444', icon: 'M', team: 'cherries', skill: 0.52, social: 0.58, prank: 0.4 },
-  { name: 'Needle',     color: '#64748b', icon: 'N', team: 'grapes',   skill: 0.74, social: 0.65, prank: 0.3 },
-  { name: 'Pen',        color: '#2563eb', icon: 'P', team: 'cherries', skill: 0.64, social: 0.78, prank: 0.2 },
-  { name: 'Pencil',     color: '#eab308', icon: 'P', team: 'cherries', skill: 0.66, social: 0.52, prank: 0.4 },
-  { name: 'Pin',        color: '#e11d48', icon: 'P', team: 'cherries', skill: 0.68, social: 0.56, prank: 0.3 },
-  { name: 'Rocky',      color: '#78716c', icon: 'R', team: 'grapes',   skill: 0.42, social: 0.60, prank: 0.6 },
-  { name: 'Snowball',   color: '#cbd5e1', icon: 'S', team: 'grapes',   skill: 0.70, social: 0.20, prank: 0.85 },
-  { name: 'Spongy',     color: '#facc15', icon: 'S', team: 'cherries', skill: 0.40, social: 0.50, prank: 0.1 },
-  { name: 'Teardrop',   color: '#0ea5e9', icon: 'T', team: 'grapes',   skill: 0.75, social: 0.62, prank: 0.2 },
-  { name: 'Tennis Ball',color: '#a3e635', icon: 'T', team: 'grapes',   skill: 0.72, social: 0.76, prank: 0.1 },
-  { name: 'Woody',      color: '#b45309', icon: 'W', team: 'grapes',   skill: 0.35, social: 0.62, prank: 0.1 }
+const STARTING_CAST = [
+  { name: 'Blocky',     color: '#e03131', icon: 'B', team: 'cherries', skill: 0.65, social: 0.35, prank: 0.90, allies: ['Pen', 'Eraser'] },
+  { name: 'Bubble',     color: '#339af0', icon: 'O', team: 'cherries', skill: 0.50, social: 0.85, prank: 0.10, allies: ['Pencil', 'Match', 'Leafy'] },
+  { name: 'Coiny',      color: '#e67700', icon: '¢', team: 'grapes',   skill: 0.65, social: 0.60, prank: 0.50, allies: ['Needle'], rivals: ['Firey'] },
+  { name: 'Eraser',     color: '#f06595', icon: 'E', team: 'cherries', skill: 0.58, social: 0.55, prank: 0.40, allies: ['Pen', 'Blocky'] },
+  { name: 'Firey',      color: '#f76707', icon: 'F', team: 'cherries', skill: 0.72, social: 0.68, prank: 0.30, allies: ['Leafy', 'Pen'], rivals: ['Coiny'] },
+  { name: 'Flower',     color: '#d6336c', icon: '*', team: 'cherries', skill: 0.55, social: 0.15, prank: 0.80, allies: [] },
+  { name: 'Golf Ball',  color: '#868e96', icon: 'G', team: 'grapes',   skill: 0.82, social: 0.30, prank: 0.20, allies: ['Tennis Ball'] },
+  { name: 'Ice Cube',   color: '#22b8cf', icon: 'I', team: 'cherries', skill: 0.48, social: 0.72, prank: 0.10, allies: ['Match', 'Pencil'], rivals: ['Blocky'] },
+  { name: 'Leafy',      color: '#2f9e44', icon: 'L', team: 'grapes',   skill: 0.78, social: 0.90, prank: 0.10, allies: ['Firey', 'Bubble'] },
+  { name: 'Match',      color: '#fa5252', icon: 'M', team: 'cherries', skill: 0.52, social: 0.58, prank: 0.40, allies: ['Pencil', 'Bubble'] },
+  { name: 'Needle',     color: '#5c7cfa', icon: 'N', team: 'grapes',   skill: 0.74, social: 0.65, prank: 0.30, allies: ['Coiny'] },
+  { name: 'Pen',        color: '#1971c2', icon: 'P', team: 'cherries', skill: 0.64, social: 0.78, prank: 0.20, allies: ['Eraser', 'Blocky', 'Firey'] },
+  { name: 'Pencil',     color: '#fcc419', icon: 'P', team: 'cherries', skill: 0.66, social: 0.52, prank: 0.40, allies: ['Match', 'Bubble'] },
+  { name: 'Pin',        color: '#e8590c', icon: 'P', team: 'cherries', skill: 0.68, social: 0.56, prank: 0.30, allies: ['Coiny'] },
+  { name: 'Rocky',      color: '#7950f2', icon: 'R', team: 'grapes',   skill: 0.42, social: 0.60, prank: 0.60, allies: ['Tennis Ball'] },
+  { name: 'Snowball',   color: '#adb5bd', icon: 'S', team: 'grapes',   skill: 0.70, social: 0.20, prank: 0.85, allies: ['Blocky'] },
+  { name: 'Spongy',     color: '#ffd43b', icon: 'S', team: 'cherries', skill: 0.40, social: 0.50, prank: 0.10, allies: [] },
+  { name: 'Teardrop',   color: '#15aabf', icon: 'T', team: 'grapes',   skill: 0.75, social: 0.62, prank: 0.20, allies: [] },
+  { name: 'Tennis Ball',color: '#74b816', icon: 'T', team: 'grapes',   skill: 0.72, social: 0.76, prank: 0.10, allies: ['Golf Ball', 'Rocky'] },
+  { name: 'Woody',      color: '#a61e4d', icon: 'W', team: 'grapes',   skill: 0.35, social: 0.62, prank: 0.10, allies: [] }
 ];
 
-// Game State
+const DAVID_DATA = {
+  name: 'David', color: '#495057', icon: 'D', team: 'grapes',
+  skill: 0.45, social: 0.25, prank: 0.30, allies: [], rivals: [], isDavid: true
+};
+
 let contestants = [];
 let playerName = null;
 let episode = 1;
 let merged = false;
-let ufeTarget = null; // 'cherries', 'grapes', or 'merge'
+let davidJoined = false;
+let ufeTarget = null;
+let loserLabel = '';
 let immuneName = null;
-let lastChallengeScores = {};
-let elimLog = [];
+let tokenAwardedTo = null;
+let lastVoteDetails = []; // { voter, target, reason, halved }
+let seasonHistory = []; // full log of challenges, losers, votes, and eliminations
 
 const screen = document.getElementById('screen');
 const badge = document.getElementById('statusBadge');
 
-function initContestants() {
-  contestants = CAST_DATA.map(c => ({
+function resetSeason() {
+  contestants = STARTING_CAST.map(c => ({
     ...c,
+    allies: c.allies || [],
+    rivals: c.rivals || [],
     eliminated: false,
-    // Invisible stats used by bot voting AI
+    winTokens: 0,
     totalScore: 0,
     lastScore: 50,
     annoyance: c.prank * 25 + Math.random() * 10,
     trust: c.social * 40 + Math.random() * 10
   }));
-}
-
-function activeContestants() {
-  return contestants.filter(c => !c.eliminated);
-}
-
-function getPlayer() {
-  return contestants.find(c => c.name === playerName);
-}
-
-function updateBadge() {
-  const alive = activeContestants().length;
-  if (!playerName) badge.textContent = 'Pick Your Contestant';
-  else if (alive === 1) badge.textContent = 'SEASON OVER';
-  else badge.textContent = `EP ${episode} • ${alive} Left${merged ? ' • MERGE' : ''}`;
-}
-
-function renderSelect() {
-  initContestants();
   playerName = null;
   episode = 1;
   merged = false;
-  elimLog = [];
-  updateBadge();
+  davidJoined = false;
+  ufeTarget = null;
+  loserLabel = '';
+  immuneName = null;
+  tokenAwardedTo = null;
+  lastVoteDetails = [];
+  seasonHistory = [];
+  renderSelect();
+}
 
+function activeContestants() { return contestants.filter(c => !c.eliminated); }
+function getPlayer() { return contestants.find(c => c.name === playerName); }
+
+function updateBadge() {
+  const alive = activeContestants().length;
+  if (!playerName) badge.textContent = 'Pick Contestant';
+  else if (alive <= 1) badge.textContent = 'FINALE COMPLETE';
+  else badge.textContent = `EP ${episode} • ${alive} Alive${merged ? ' • MERGE' : ''}`;
+}
+
+function renderSelect() {
+  updateBadge();
   let html = `
     <div class="center">
-      <h2>Choose who you play as!</h2>
-      <p style="margin-top:6px;color:#475569;">Bots vote based on <b>invisible stats</b> (challenge performance, social trust, and annoyance). Win Dream Island!</p>
+      <h2>Choose Your Season 1 Contestant</h2>
+      <p style="margin-top:6px;color:#475569;">
+        Includes all 20 S1 contestants + <b>David</b> debuting mid-season, <b>Win Tokens</b> (halve votes), challenge loser callouts, and full vote tracking!
+      </p>
     </div>
     <div class="grid">
   `;
   contestants.forEach(c => {
-    const tClass = c.team === 'cherries' ? 'team-cherries' : 'team-grapes';
+    const tClass = c.team === 'cherries' ? 't-cherries' : 't-grapes';
     const tName = c.team === 'cherries' ? 'Cherries' : 'Grapes';
     html += `
-      <div class="char-card" onclick="selectCharacter('${c.name}')">
+      <div class="char-card" onclick="pickPlayer('${c.name}')">
         <div class="icon-circle" style="background:${c.color}">${c.icon}</div>
         <div class="char-name">${c.name}</div>
         <div class="team-tag ${tClass}">${tName}</div>
@@ -285,7 +291,7 @@ function renderSelect() {
   screen.innerHTML = html;
 }
 
-function selectCharacter(name) {
+function pickPlayer(name) {
   playerName = name;
   renderHub();
 }
@@ -293,14 +299,34 @@ function selectCharacter(name) {
 function renderHub() {
   const alive = activeContestants();
   const me = getPlayer();
+
+  // David joins around Episode 8 if not already joined and not merged
+  if (!davidJoined && !merged && episode >= 8) {
+    davidJoined = true;
+    const davidObj = {
+      ...DAVID_DATA,
+      team: merged ? 'merge' : 'grapes',
+      eliminated: false,
+      winTokens: 0,
+      totalScore: 0,
+      lastScore: 45,
+      annoyance: 28,
+      trust: 20
+    };
+    contestants.push(davidObj);
+    seasonHistory.unshift(`EP ${episode}: Aw, seriously! David joined the competition!`);
+  }
+
   if (!merged && alive.length <= 10) {
     merged = true;
-    elimLog.unshift(`MERGE! Only ${alive.length} contestants remain. Everyone is now playing for themselves!`);
+    contestants.forEach(c => { if (!c.eliminated) c.team = 'merge'; });
+    seasonHistory.unshift(`EP ${episode}: MERGE! Teams are dissolved—individual immunity is on the line!`);
   }
+
   updateBadge();
 
-  if (alive.length === 1) {
-    renderVictory(alive[0]);
+  if (alive.length <= 1) {
+    renderFinale(alive[0] || me);
     return;
   }
   if (me.eliminated) {
@@ -310,10 +336,15 @@ function renderHub() {
 
   let html = `
     <div class="panel center">
-      <h2>Episode ${episode}: ${merged ? 'Individual Challenge' : 'Team Challenge'}</h2>
-      <p style="margin-top:6px;color:#334155;">Playing as <b>${me.name}</b> • ${merged ? 'Merged' : (me.team === 'cherries' ? 'Squishy Cherries' : 'Squashy Grapes')}</p>
+      <h2>Episode ${episode}: ${merged ? 'Individual Immunity Challenge' : 'Team Challenge'}</h2>
+      <p style="margin-top:6px;color:#334155;">
+        Playing as <b>${me.name}</b> •
+        Status: <b>${merged ? 'Merged' : (me.team === 'cherries' ? 'Squishy Cherries' : 'Squashy Grapes')}</b> •
+        Win Tokens: <b>🪙 ${me.winTokens}</b>
+      </p>
       <div class="row">
-        <button class="btn" onclick="startChallenge()">Start Episode ${episode} Challenge</button>
+        <button class="btn" onclick="launchChallenge()">Play Episode ${episode} Challenge</button>
+        <button class="btn btn-blue" onclick="renderVoteHistory()">View Full Vote & Elimination Log</button>
       </div>
     </div>
     <div class="grid">
@@ -324,10 +355,11 @@ function renderHub() {
       c.name === playerName ? 'selected' : '',
       c.eliminated ? 'eliminated' : ''
     ].join(' ');
-    const tClass = merged ? 'team-merge' : (c.team === 'cherries' ? 'team-cherries' : 'team-grapes');
-    const tLabel = c.eliminated ? 'OUT' : (merged ? 'MERGE' : (c.team === 'cherries' ? 'Cherries' : 'Grapes'));
+    const tClass = c.eliminated ? 't-tlc' : (merged ? 't-merge' : (c.team === 'cherries' ? 't-cherries' : 't-grapes'));
+    const tLabel = c.eliminated ? 'TLC' : (merged ? 'MERGE' : (c.team === 'cherries' ? 'Cherries' : 'Grapes'));
     html += `
       <div class="${cls}">
+        ${c.winTokens > 0 ? `<div class="token-pill">🪙 ${c.winTokens}</div>` : ''}
         <div class="icon-circle" style="background:${c.color}">${c.icon}</div>
         <div class="char-name">${c.name}</div>
         <div class="team-tag ${tClass}">${tLabel}</div>
@@ -336,25 +368,21 @@ function renderHub() {
   });
   html += `</div>`;
 
-  if (elimLog.length) {
-    html += `<div class="log-box">${elimLog.slice(0, 8).map(l => `<div>• ${l}</div>`).join('')}</div>`;
+  if (seasonHistory.length) {
+    html += `<div class="log-box">${seasonHistory.slice(0, 10).map(x => `<div>• ${x}</div>`).join('')}</div>`;
   }
   screen.innerHTML = html;
 }
 
-// --- PLAYABLE MINI-CHALLENGES ---
-function startChallenge() {
-  const types = ['balance', 'target', 'timing'];
-  const pick = types[(episode - 1) % types.length];
-  if (pick === 'balance') runBalanceChallenge();
-  else if (pick === 'target') runTargetChallenge();
-  else runTimingChallenge();
+function launchChallenge() {
+  const idx = (episode - 1) % 3;
+  if (idx === 0) runBalanceGame();
+  else if (idx === 1) runTargetGame();
+  else runTimingGame();
 }
 
-function finishChallenge(playerPerf) {
-  // Clamp 0-100
+function completeChallenge(playerPerf) {
   const pScore = Math.max(0, Math.min(100, Math.round(playerPerf)));
-  lastChallengeScores = {};
   const alive = activeContestants();
 
   alive.forEach(c => {
@@ -365,238 +393,177 @@ function finishChallenge(playerPerf) {
       c.lastScore = Math.max(5, Math.min(100, Math.round(c.skill * 80 + variance)));
     }
     c.totalScore += c.lastScore;
-    // Update invisible stats based on performance
-    if (c.lastScore < 35) c.annoyance += 8;
+    if (c.lastScore < 35) c.annoyance += 7;
     else if (c.lastScore > 75) c.trust += 5;
-    lastChallengeScores[c.name] = c.lastScore;
   });
 
-  // Determine immunity / UFE
+  // Top performer in challenge gets a Win Token
+  const topPerformer = [...alive].sort((a, b) => b.lastScore - a.lastScore)[0];
+  topPerformer.winTokens += 1;
+  tokenAwardedTo = topPerformer.name;
+
   immuneName = null;
   if (!merged) {
     const cherries = alive.filter(c => c.team === 'cherries');
     const grapes = alive.filter(c => c.team === 'grapes');
-    const cAvg = cherries.length ? cherries.reduce((s, c) => s + c.lastScore, 0) / cherries.length : -1;
-    const gAvg = grapes.length ? grapes.reduce((s, c) => s + c.lastScore, 0) / grapes.length : -1;
-    if (cherries.length === 0) ufeTarget = 'grapes';
-    else if (grapes.length === 0) ufeTarget = 'cherries';
-    else ufeTarget = cAvg >= gAvg ? 'grapes' : 'cherries';
+    const cAvg = cherries.length ? cherries.reduce((s, c) => s + c.lastScore, 0) / cherries.length : 999;
+    const gAvg = grapes.length ? grapes.reduce((s, c) => s + c.lastScore, 0) / grapes.length : 999;
+    if (cherries.length === 0) {
+      ufeTarget = 'grapes';
+      loserLabel = 'Squashy Grapes (no Cherries left)';
+    } else if (grapes.length === 0) {
+      ufeTarget = 'cherries';
+      loserLabel = 'Squishy Cherries (no Grapes left)';
+    } else if (cAvg < gAvg) {
+      ufeTarget = 'cherries';
+      loserLabel = `Squishy Cherries (Avg ${Math.round(cAvg)}% vs Grapes ${Math.round(gAvg)}%)`;
+    } else {
+      ufeTarget = 'grapes';
+      loserLabel = `Squashy Grapes (Avg ${Math.round(gAvg)}% vs Cherries ${Math.round(cAvg)}%)`;
+    }
   } else {
     const sorted = [...alive].sort((a, b) => b.lastScore - a.lastScore);
     immuneName = sorted[0].name;
+    const bottom = sorted[sorted.length - 1];
     ufeTarget = 'merge';
+    loserLabel = `${bottom.name} placed lowest in the challenge (${bottom.lastScore}%)`;
   }
 
-  renderResults(pScore);
+  seasonHistory.unshift(`EP ${episode}: Challenge Loser -> ${loserLabel}. 🪙 Win Token -> ${tokenAwardedTo}.`);
+
+  const me = getPlayer();
+  const playerIsUFE = !me.eliminated && (ufeTarget === 'merge' ? me.name !== immuneName : me.team === ufeTarget);
+
+  screen.innerHTML = `
+    <div class="panel center">
+      <h2>Episode ${episode} Challenge Complete!</h2>
+      <p style="margin-top:6px;">Your score: <b>${pScore}%</b></p>
+      <div class="alert-box alert-loser">❌ Challenge Loser: ${loserLabel}</div>
+      <div class="alert-box alert-token">🪙 Win Token Awarded: <b>${tokenAwardedTo}</b> now has ${topPerformer.winTokens} Win Token(s)!</div>
+      <div class="row">
+        ${playerIsUFE
+          ? `<button class="btn btn-red" onclick="renderVoteChoice()">Vote at Cake at Stake</button>`
+          : `<button class="btn btn-blue" onclick="resolveCakeAtStake(null)">Proceed to Cake at Stake</button>`}
+      </div>
+    </div>
+  `;
 }
 
 // Mini-game 1: Balance Beam
-function runBalanceChallenge() {
+function runBalanceGame() {
   screen.innerHTML = `
     <div class="panel center">
-      <h2>Challenge: Balance Beam!</h2>
-      <p>Keep the green marker centered with <b>A / D</b> or <b>← / →</b> for 7 seconds.</p>
-      <canvas id="chCanvas" width="560" height="160"></canvas>
-      <div id="chInfo" style="font-weight:800;">Time left: 7.0s</div>
+      <h2>Challenge: Balance Beam</h2>
+      <p>Use <b>A / D</b> or <b>← / →</b> to stay in the green zone for 6.5 seconds.</p>
+      <canvas id="gCanvas" width="560" height="150"></canvas>
+      <div id="gStatus" style="font-weight:800;">6.5s</div>
     </div>
   `;
-  const cv = document.getElementById('chCanvas');
-  const cx = cv.getContext('2d');
-  const info = document.getElementById('chInfo');
-
-  let pos = 0; // -1 to 1
-  let vel = 0;
-  let timeLeft = 7.0;
-  let stayTime = 0;
+  const cv = document.getElementById('gCanvas'), cx = cv.getContext('2d'), st = document.getElementById('gStatus');
+  let pos = 0, vel = 0, tLeft = 6.5, goodT = 0;
   const keys = {};
-  const onDown = e => keys[e.code] = true;
-  const onUp = e => keys[e.code] = false;
-  window.addEventListener('keydown', onDown);
-  window.addEventListener('keyup', onUp);
-
-  const timer = setInterval(() => {
-    timeLeft -= 0.03;
-    const drift = (Math.random() - 0.5) * 0.06;
-    vel += drift;
+  const kd = e => keys[e.code] = true, ku = e => keys[e.code] = false;
+  window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+  const iv = setInterval(() => {
+    tLeft -= 0.03;
+    vel += (Math.random() - 0.5) * 0.06;
     if (keys['ArrowLeft'] || keys['KeyA']) vel -= 0.035;
     if (keys['ArrowRight'] || keys['KeyD']) vel += 0.035;
     vel *= 0.92;
     pos = Math.max(-1, Math.min(1, pos + vel));
-    if (Math.abs(pos) < 0.38) stayTime += 0.03;
-
+    if (Math.abs(pos) < 0.38) goodT += 0.03;
     cx.clearRect(0, 0, cv.width, cv.height);
-    // Safe zone
-    cx.fillStyle = '#86efac';
-    cx.fillRect(cv.width * 0.31, 55, cv.width * 0.38, 50);
-    // Beam
-    cx.strokeStyle = '#1e293b';
-    cx.lineWidth = 5;
-    cx.beginPath();
-    cx.moveTo(40, 80);
-    cx.lineTo(cv.width - 40, 80);
-    cx.stroke();
-    // Marker
-    const mx = cv.width / 2 + pos * (cv.width / 2 - 50);
-    cx.fillStyle = Math.abs(pos) < 0.38 ? '#16a34a' : '#dc2626';
-    cx.beginPath();
-    cx.arc(mx, 80, 18, 0, Math.PI * 2);
-    cx.fill();
-    cx.stroke();
-
-    info.textContent = `Time left: ${Math.max(0, timeLeft).toFixed(1)}s`;
-    if (timeLeft <= 0) {
-      clearInterval(timer);
-      window.removeEventListener('keydown', onDown);
-      window.removeEventListener('keyup', onUp);
-      finishChallenge((stayTime / 7.0) * 100);
+    cx.fillStyle = '#8ce99a'; cx.fillRect(174, 50, 212, 50);
+    cx.strokeStyle = '#0f172a'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(40, 75); cx.lineTo(520, 75); cx.stroke();
+    cx.fillStyle = Math.abs(pos) < 0.38 ? '#2f9e44' : '#e03131';
+    cx.beginPath(); cx.arc(280 + pos * 230, 75, 17, 0, Math.PI * 2); cx.fill(); cx.stroke();
+    st.textContent = `Time left: ${Math.max(0, tLeft).toFixed(1)}s`;
+    if (tLeft <= 0) {
+      clearInterval(iv); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+      completeChallenge((goodT / 6.5) * 100);
     }
   }, 30);
 }
 
-// Mini-game 2: Target Tap
-function runTargetChallenge() {
+// Mini-game 2: Target Pop
+function runTargetGame() {
   screen.innerHTML = `
     <div class="panel center">
-      <h2>Challenge: Pop the Targets!</h2>
-      <p>Click as many targets as you can in 7 seconds!</p>
-      <canvas id="chCanvas" width="560" height="240" style="cursor:crosshair;"></canvas>
-      <div id="chInfo" style="font-weight:800;">Hits: 0 • Time: 7.0s</div>
+      <h2>Challenge: Target Pop</h2>
+      <p>Click as many targets as possible in 6.5 seconds!</p>
+      <canvas id="gCanvas" width="560" height="220" style="cursor:crosshair;"></canvas>
+      <div id="gStatus" style="font-weight:800;">Hits: 0 • 6.5s</div>
     </div>
   `;
-  const cv = document.getElementById('chCanvas');
-  const cx = cv.getContext('2d');
-  const info = document.getElementById('chInfo');
-
-  let hits = 0;
-  let timeLeft = 7.0;
-  let target = { x: 280, y: 120, r: 26 };
-
-  function moveTarget() {
-    target.x = 40 + Math.random() * (cv.width - 80);
-    target.y = 40 + Math.random() * (cv.height - 80);
-  }
-  cv.addEventListener('mousedown', e => {
-    const rect = cv.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * (cv.width / rect.width);
-    const my = (e.clientY - rect.top) * (cv.height / rect.height);
-    if (Math.hypot(mx - target.x, my - target.y) <= target.r + 6) {
+  const cv = document.getElementById('gCanvas'), cx = cv.getContext('2d'), st = document.getElementById('gStatus');
+  let hits = 0, tLeft = 6.5, tgt = { x: 280, y: 110, r: 25 };
+  cv.onmousedown = e => {
+    const r = cv.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (cv.width / r.width);
+    const my = (e.clientY - r.top) * (cv.height / r.height);
+    if (Math.hypot(mx - tgt.x, my - tgt.y) <= tgt.r + 6) {
       hits++;
-      moveTarget();
+      tgt.x = 40 + Math.random() * (cv.width - 80);
+      tgt.y = 40 + Math.random() * (cv.height - 80);
     }
-  });
-
-  const timer = setInterval(() => {
-    timeLeft -= 0.03;
+  };
+  const iv = setInterval(() => {
+    tLeft -= 0.03;
     cx.clearRect(0, 0, cv.width, cv.height);
-    cx.fillStyle = '#ef4444';
-    cx.beginPath();
-    cx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
-    cx.fill();
-    cx.fillStyle = '#fff';
-    cx.beginPath();
-    cx.arc(target.x, target.y, target.r * 0.55, 0, Math.PI * 2);
-    cx.fill();
-    cx.fillStyle = '#ef4444';
-    cx.beginPath();
-    cx.arc(target.x, target.y, target.r * 0.25, 0, Math.PI * 2);
-    cx.fill();
-
-    info.textContent = `Hits: ${hits} • Time: ${Math.max(0, timeLeft).toFixed(1)}s`;
-    if (timeLeft <= 0) {
-      clearInterval(timer);
-      finishChallenge(Math.min(100, hits * 11));
-    }
+    cx.fillStyle = '#e03131'; cx.beginPath(); cx.arc(tgt.x, tgt.y, tgt.r, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(tgt.x, tgt.y, tgt.r * 0.5, 0, Math.PI * 2); cx.fill();
+    st.textContent = `Hits: ${hits} • Time: ${Math.max(0, tLeft).toFixed(1)}s`;
+    if (tLeft <= 0) { clearInterval(iv); completeChallenge(Math.min(100, hits * 12)); }
   }, 30);
 }
 
-// Mini-game 3: Cake Bake Timing
-function runTimingChallenge() {
+// Mini-game 3: Timing Bar
+function runTimingGame() {
   screen.innerHTML = `
     <div class="panel center">
-      <h2>Challenge: Stop the Oven!</h2>
-      <p>Press <b>SPACE</b> or click the button when the bar is inside the green zone (3 rounds).</p>
-      <canvas id="chCanvas" width="560" height="120"></canvas>
-      <button class="btn" id="stopBtn">STOP!</button>
-      <div id="chInfo" style="font-weight:800;margin-top:8px;">Round 1 / 3</div>
+      <h2>Challenge: Precision Stop</h2>
+      <p>Press <b>SPACE</b> or click STOP near the center green zone (3 rounds).</p>
+      <canvas id="gCanvas" width="560" height="110"></canvas>
+      <button class="btn" id="stopB">STOP</button>
+      <div id="gStatus" style="font-weight:800;margin-top:6px;">Round 1 / 3</div>
     </div>
   `;
-  const cv = document.getElementById('chCanvas');
-  const cx = cv.getContext('2d');
-  const info = document.getElementById('chInfo');
-  const stopBtn = document.getElementById('stopBtn');
-
-  let pos = 0, dir = 1, round = 1, total = 0;
-  let speed = 0.028;
-
-  function lockIn() {
-    const dist = Math.abs(pos - 0.5);
-    const roundScore = Math.max(0, 100 - dist * 220);
-    total += roundScore;
-    if (round >= 3) {
-      clearInterval(timer);
-      window.removeEventListener('keydown', onKey);
-      finishChallenge(total / 3);
-    } else {
-      round++;
-      speed += 0.01;
-      info.textContent = `Round ${round} / 3 • Last: ${Math.round(roundScore)} pts`;
-    }
+  const cv = document.getElementById('gCanvas'), cx = cv.getContext('2d'), st = document.getElementById('gStatus');
+  let pos = 0, dir = 1, round = 1, sum = 0, spd = 0.03;
+  function hit() {
+    sum += Math.max(0, 100 - Math.abs(pos - 0.5) * 220);
+    if (round >= 3) { clearInterval(iv); window.removeEventListener('keydown', kd); completeChallenge(sum / 3); }
+    else { round++; spd += 0.01; st.textContent = `Round ${round} / 3`; }
   }
-  const onKey = e => { if (e.code === 'Space') { e.preventDefault(); lockIn(); } };
-  window.addEventListener('keydown', onKey);
-  stopBtn.onclick = lockIn;
-
-  const timer = setInterval(() => {
-    pos += dir * speed;
-    if (pos >= 1 || pos <= 0) dir *= -1;
+  const kd = e => { if (e.code === 'Space') { e.preventDefault(); hit(); } };
+  window.addEventListener('keydown', kd);
+  document.getElementById('stopB').onclick = hit;
+  const iv = setInterval(() => {
+    pos += dir * spd; if (pos >= 1 || pos <= 0) dir *= -1;
     cx.clearRect(0, 0, cv.width, cv.height);
-    cx.fillStyle = '#e2e8f0';
-    cx.fillRect(30, 35, 500, 50);
-    cx.fillStyle = '#4ade80';
-    cx.fillRect(230, 35, 100, 50);
-    cx.fillStyle = '#1e293b';
-    cx.fillRect(30 + pos * 490, 28, 10, 64);
+    cx.fillStyle = '#e2e8f0'; cx.fillRect(30, 30, 500, 46);
+    cx.fillStyle = '#69db7c'; cx.fillRect(230, 30, 100, 46);
+    cx.fillStyle = '#0f172a'; cx.fillRect(30 + pos * 490, 24, 10, 58);
   }, 20);
 }
 
-function renderResults(pScore) {
-  const me = getPlayer();
-  const isPlayerUFE = ufeTarget === 'merge' ? me.name !== immuneName : me.team === ufeTarget;
-  const ufeLabel = ufeTarget === 'merge'
-    ? `Everyone except <b>${immuneName}</b> (Immune!)`
-    : (ufeTarget === 'cherries' ? '<b>Squishy Cherries</b>' : '<b>Squashy Grapes</b>');
-
-  let html = `
-    <div class="panel center">
-      <h2>Challenge Results</h2>
-      <p style="font-size:1.1rem;margin:8px 0;">You performed at <b>${pScore}%</b>!</p>
-      <p>Up For Elimination: ${ufeLabel}</p>
-      <div class="row">
-        ${isPlayerUFE
-          ? `<button class="btn btn-danger" onclick="renderVoting()">Cast Your Vote</button>`
-          : `<button class="btn btn-secondary" onclick="runBotVotes(null)">Watch Cake at Stake</button>`}
-      </div>
-    </div>
-  `;
-  screen.innerHTML = html;
-}
-
-function renderVoting() {
-  const eligible = activeContestants().filter(c => {
-    if (ufeTarget === 'merge') return c.name !== immuneName && c.name !== playerName;
-    return c.team === ufeTarget && c.name !== playerName;
+function renderVoteChoice() {
+  const ufeList = activeContestants().filter(c => {
+    if (c.name === playerName) return false;
+    return ufeTarget === 'merge' ? c.name !== immuneName : c.team === ufeTarget;
   });
 
   let html = `
     <div class="panel center">
-      <h2>Cake at Stake Voting</h2>
-      <p>Pick a contestant to vote out. Bots are also casting votes based on hidden episode stats!</p>
+      <h2>Cast Your Elimination Vote</h2>
+      <p>Choose who you want eliminated. Bots will also vote using invisible stats and alliances.</p>
     </div>
     <div class="grid">
   `;
-  eligible.forEach(c => {
+  ufeList.forEach(c => {
     html += `
-      <div class="char-card" onclick="runBotVotes('${c.name}')">
+      <div class="char-card" onclick="resolveCakeAtStake('${c.name}')">
+        ${c.winTokens > 0 ? `<div class="token-pill">🪙 ${c.winTokens}</div>` : ''}
         <div class="icon-circle" style="background:${c.color}">${c.icon}</div>
         <div class="char-name">${c.name}</div>
       </div>
@@ -606,88 +573,139 @@ function renderVoting() {
   screen.innerHTML = html;
 }
 
-function runBotVotes(playerVote) {
+function resolveCakeAtStake(playerVote) {
   const alive = activeContestants();
-  const ufeList = alive.filter(c => {
-    if (ufeTarget === 'merge') return c.name !== immuneName;
-    return c.team === ufeTarget;
-  });
+  const ufeList = alive.filter(c => ufeTarget === 'merge' ? c.name !== immuneName : c.team === ufeTarget);
 
-  const tally = {};
-  ufeList.forEach(c => tally[c.name] = 0);
-  if (playerVote && tally[playerVote] !== undefined) tally[playerVote]++;
+  const rawVotes = {};
+  ufeList.forEach(c => rawVotes[c.name] = 0);
+  lastVoteDetails = [];
 
-  // Invisible-stat bot voting!
-  // Each voter weighs: poor challenge score, high annoyance, low trust, plus threat if merged
+  if (playerVote && rawVotes[playerVote] !== undefined) {
+    rawVotes[playerVote]++;
+    lastVoteDetails.push({
+      voter: `${playerName} (You)`,
+      target: playerVote,
+      reason: 'Your vote'
+    });
+  }
+
+  // Bots vote using invisible stats + alliances/rivalries
   alive.forEach(voter => {
     if (voter.name === playerName) return;
-    const candidates = ufeList.filter(c => c.name !== voter.name);
-    if (!candidates.length) return;
+    const pool = ufeList.filter(c => c.name !== voter.name);
+    if (!pool.length) return;
 
-    let worst = candidates[0];
-    let worstVal = -Infinity;
-    candidates.forEach(t => {
-      const perfPenalty = (100 - t.lastScore) * 0.9;
-      const socialPenalty = (100 - t.trust) * 0.45 + t.annoyance * 0.55;
-      const threatBonus = merged ? (t.totalScore / (episode * 100)) * 28 : 0;
-      const noise = Math.random() * 24;
-      const dislike = perfPenalty + socialPenalty + threatBonus + noise;
-      if (dislike > worstVal) {
-        worstVal = dislike;
-        worst = t;
+    let bestTarget = pool[0];
+    let bestScore = -Infinity;
+    let bestReason = 'low challenge score';
+
+    pool.forEach(cand => {
+      const perfGap = (100 - cand.lastScore) * 0.85;
+      const socialPenalty = (100 - cand.trust) * 0.4 + cand.annoyance * 0.55;
+      const rivalBonus = (voter.rivals && voter.rivals.includes(cand.name)) ? 32 : 0;
+      const allyDiscount = (voter.allies && voter.allies.includes(cand.name)) ? -35 : 0;
+      const threatBonus = merged ? (cand.totalScore / (episode * 100)) * 24 : 0;
+      const jitter = Math.random() * 20;
+
+      const score = perfGap + socialPenalty + rivalBonus + allyDiscount + threatBonus + jitter;
+      if (score > bestScore) {
+        bestScore = score;
+        bestTarget = cand;
+        if (rivalBonus > 0) bestReason = 'rivalry';
+        else if (cand.lastScore < 40) bestReason = `weak challenge (${cand.lastScore}%)`;
+        else if (cand.annoyance > 45) bestReason = 'annoyance';
+        else bestReason = 'strategy / social';
       }
     });
-    tally[worst.name]++;
+
+    rawVotes[bestTarget.name]++;
+    lastVoteDetails.push({
+      voter: voter.name,
+      target: bestTarget.name,
+      reason: bestReason
+    });
   });
 
-  // Find eliminated contestant
-  const sorted = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-  const [elimName, elimVotes] = sorted[0];
+  // Apply Win Tokens (halves votes for holders who have at least 1 token)
+  const finalVotes = {};
+  const tokenUsedBy = [];
+  ufeList.forEach(c => {
+    let v = rawVotes[c.name] || 0;
+    if (c.winTokens > 0 && v > 0) {
+      c.winTokens -= 1;
+      const reduced = Math.floor(v / 2);
+      tokenUsedBy.push(`${c.name} used a 🪙 Win Token (${v} → ${reduced} votes)`);
+      v = reduced;
+    }
+    finalVotes[c.name] = v;
+  });
+
+  const sorted = Object.entries(finalVotes).sort((a, b) => b[1] - a[1]);
+  const [elimName, elimCount] = sorted[0];
   const elimObj = contestants.find(c => c.name === elimName);
   elimObj.eliminated = true;
 
-  elimLog.unshift(`EP ${episode}: ${elimName} was eliminated with ${elimVotes} votes (challenge score: ${elimObj.lastScore}%).`);
+  const voteSummaryStr = lastVoteDetails.map(d => `${d.voter}→${d.target}`).join(', ');
+  seasonHistory.unshift(
+    `EP ${episode}: Loser: ${loserLabel} | Eliminated: ${elimName} (${elimCount} votes) | Votes: [${voteSummaryStr}]`
+  );
 
-  const maxVotes = Math.max(1, sorted[0][1]);
   let html = `
     <div class="panel">
       <h2 class="center">Cake at Stake — Episode ${episode}</h2>
-      <p class="center" style="margin:6px 0 12px;">
-        <b style="color:#dc2626;">${elimName}</b> is eliminated with <b>${elimVotes}</b> votes!
-      </p>
-  `;
-  sorted.forEach(([name, v]) => {
-    const pct = Math.max(8, (v / maxVotes) * 100);
-    html += `
-      <div class="vote-bar-row">
-        <div class="vote-label">${name}</div>
-        <div class="vote-track">
-          <div class="vote-fill" style="width:${pct}%">${v}</div>
-        </div>
+      <div class="alert-box alert-loser center">❌ Challenge Loser: ${loserLabel}</div>
+      <div class="alert-box alert-elim center">
+        🔥 Eliminated: <b>${elimName}</b> (${elimCount} final votes) — Sent to the TLC!
       </div>
-    `;
-  });
-  html += `
+      ${tokenUsedBy.length ? `<div class="alert-box alert-token center">🪙 ${tokenUsedBy.join(' • ')}</div>` : ''}
+
+      <h3 style="margin-top:12px;">Who Voted Who This Round:</h3>
+      <div class="vote-list">
+        ${lastVoteDetails.map(d => `
+          <div class="vote-item">
+            <span><b>${d.voter}</b> voted <b>${d.target}</b></span>
+            <span style="color:#64748b;">(${d.reason})</span>
+          </div>
+        `).join('')}
+      </div>
+
       <div class="row">
-        <button class="btn" onclick="nextEpisode()">Next Episode</button>
+        <button class="btn" onclick="episode++; renderHub();">Continue to Episode ${episode + 1}</button>
+        <button class="btn btn-blue" onclick="renderVoteHistory()">Full Season Log</button>
       </div>
     </div>
   `;
   screen.innerHTML = html;
 }
 
-function nextEpisode() {
-  episode++;
-  renderHub();
+function renderVoteHistory() {
+  let html = `
+    <div class="panel">
+      <h2>Full Season Vote, Loser & Elimination History</h2>
+      <div class="log-box" style="max-height:360px;">
+        ${seasonHistory.length ? seasonHistory.map(line => `<div style="margin-bottom:6px;">• ${line}</div>`).join('') : '<div>No episodes completed yet.</div>'}
+      </div>
+      <div class="row">
+        <button class="btn" onclick="renderHub()">Back to Episode</button>
+      </div>
+    </div>
+  `;
+  screen.innerHTML = html;
 }
 
-function renderVictory(winner) {
+function renderFinale(winner) {
   updateBadge();
   screen.innerHTML = `
     <div class="panel center">
-      <h2 style="font-size:2rem;color:#15803d;">🏆 ${winner.name} WINS DREAM ISLAND! 🏆</h2>
-      <p style="margin:10px 0;">You survived all ${episode} episodes against the entire BFDI Season 1 cast!</p>
-      <button class="btn" onclick="renderSelect()">Play Another Season</button>
+      <h2 style="font-size:2rem;color:#2f9e44;">🏆 ${winner.name} WINS DREAM ISLAND! 🏆</h2>
+      <p style="margin:10px 0;">Season 1 finished after ${episode} episodes${davidJoined ? ' (including David!)' : ''}.</p>
+      <div class="log-box" style="text-align:left;">
+        ${seasonHistory.map(line => `<div>• ${line}</div>`).join('')}
+      </div>
+      <div class="row">
+        <button class="btn btn-gold" onclick="resetSeason()">Start a New Season</button>
+      </div>
     </div>
   `;
 }
@@ -696,15 +714,19 @@ function renderEliminated() {
   updateBadge();
   screen.innerHTML = `
     <div class="panel center">
-      <h2 style="font-size:1.8rem;color:#dc2626;">You were eliminated!</h2>
-      <p style="margin:10px 0;">${playerName} was sent to the TLC in Episode ${episode}.</p>
-      <button class="btn" onclick="renderSelect()">Try Again</button>
+      <h2 style="font-size:1.8rem;color:#c92a2a;">${playerName} Was Eliminated!</h2>
+      <p style="margin:8px 0;">Sent to the TLC in Episode ${episode}.</p>
+      <div class="log-box" style="text-align:left;">
+        ${seasonHistory.map(line => `<div>• ${line}</div>`).join('')}
+      </div>
+      <div class="row">
+        <button class="btn" onclick="resetSeason()">Play Again</button>
+      </div>
     </div>
-    <div class="log-box">${elimLog.map(l => `<div>• ${l}</div>`).join('')}</div>
   `;
 }
 
-renderSelect();
+resetSeason();
 </script>
 </body>
 </html>
