@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Marble The Green — Strict Real-Interaction Web</title>
+<title>Marble The Green - Strict Real-Interaction Web</title>
 <style>
   :root {
     --bg: #0b0f19;
@@ -101,7 +101,7 @@
 
 <header>
   <div class="title-group">
-    <h1>Marble The Green — Strict Real-Interaction Web</h1>
+    <h1>Marble The Green - Strict Real-Interaction Web</h1>
     <p>100% real-world interactions &amp; co-stars • Drag nodes • Scroll to zoom • Find shortest bridges</p>
   </div>
   <div class="controls">
@@ -118,7 +118,7 @@
   <canvas id="webCanvas"></canvas>
   <div class="hud">
     <div class="card" id="infoCard">
-      <strong>Strict Real-Interaction Canon:</strong> Every link requires real-world co-starring, interviews, or face-to-face meetings (plus your 6 direct anchors). Click <strong>Find Bridge</strong> to trace your <strong>8-step real-world path to Kurt Gödel &amp; Albert Einstein</strong>!
+      <strong>Strict Real-Interaction Canon:</strong> Anchored across <strong>7 direct connections</strong> (including <strong>Butch Hartman</strong>!). Click <strong>Find Bridge</strong> to trace your <strong>8-step real-world path to Kurt Gödel &amp; Albert Einstein</strong>!
     </div>
     <div class="card legend">
       <span><i class="dot" style="background:#22c55e;"></i>Origin / Creators</span>
@@ -138,26 +138,27 @@ const COLORS = {
 };
 
 const rawNodes = [
-  // Origin & Direct Anchors (6!)
-  { id: "Marble The Green", type: "creator", note: "Origin node — anchored directly via Instagram interactions from Tyler Blackburn, Tammin Sursok, The BunClub Show, Christina Lauren, and Jim Cummings, plus a YouTube hate comment from katyj98!" },
-  { id: "Tyler Blackburn", type: "person", note: "Caleb Rivers on Pretty Little Liars — hearted Marble The Green's Instagram comment!" },
-  { id: "Tammin Sursok", type: "person", note: "Jenna Marshall on Pretty Little Liars — hearted Marble The Green's Instagram comment!" },
-  { id: "The BunClub Show", type: "creator", note: "Food interview show (@thebunclubshow) — interviewed Kenzie Ziegler in person and liked Marble The Green's Instagram comment!" },
-  { id: "Christina Lauren", type: "creator", note: "Bestselling author duo (@christinalauren) who wrote In a Holidaze — liked Marble The Green's Instagram comment!" },
-  { id: "Jim Cummings", type: "person", note: "Voice actor who worked directly with Phineas and Ferb, Skylanders Academy, SpongeBob, and hosted Michaela Jill Murphy on his podcast — replied to Marble The Green on Instagram!" },
-  { id: "katyj98", type: "creator", note: "BFDI contributor, Cake at Stake animator, and BFB 2 Pistachio recommender — left a hate comment on Marble The Green's YouTube channel." },
+  // Origin & Direct Anchors (7!)
+  { id: "Marble The Green", type: "creator", note: "Origin node - anchored directly via Instagram interactions from Tyler Blackburn, Tammin Sursok, The BunClub Show, Christina Lauren, Jim Cummings, and Butch Hartman, plus a YouTube hate comment from katyj98!" },
+  { id: "Tyler Blackburn", type: "person", note: "Caleb Rivers on Pretty Little Liars - hearted Marble The Green's Instagram comment!" },
+  { id: "Tammin Sursok", type: "person", note: "Jenna Marshall on Pretty Little Liars - hearted Marble The Green's Instagram comment!" },
+  { id: "The BunClub Show", type: "creator", note: "Food interview show (@thebunclubshow) - interviewed Kenzie Ziegler in person and liked Marble The Green's Instagram comment!" },
+  { id: "Christina Lauren", type: "creator", note: "Bestselling author duo (@christinalauren) who wrote In a Holidaze - liked Marble The Green's Instagram comment!" },
+  { id: "Jim Cummings", type: "person", note: "Voice actor who worked directly with Phineas and Ferb, Skylanders Academy, SpongeBob, Butch Hartman, and hosted Michaela Jill Murphy on his podcast - replied to Marble The Green on Instagram!" },
+  { id: "Butch Hartman", type: "creator", note: "Creator of The Fairly OddParents & Danny Phantom - worked directly with Daran Norris, Jim Cummings & Nickelodeon, and hearted Marble The Green's Instagram comment!" },
+  { id: "katyj98", type: "creator", note: "BFDI contributor, Cake at Stake animator, and BFB 2 Pistachio recommender - left a hate comment on Marble The Green's YouTube channel." },
 
   // Princeton Physics Chain (100% Face-to-Face!)
-  { id: "Stephen Hawking", type: "person", note: "Theoretical physicist — received the Presidential Medal of Freedom from Barack Obama in 2009, met Christopher Nolan, and was colleagues with Freeman Dyson." },
-  { id: "Freeman Dyson", type: "person", note: "Theoretical physicist & mathematician — worked face-to-face alongside Kurt Gödel and Albert Einstein at Princeton's Institute for Advanced Study starting in 1953!" },
-  { id: "Kurt Gödel", type: "person", note: "Legendary logician & mathematician — worked down the hall from Freeman Dyson and Albert Einstein at Princeton IAS (8 verified face-to-face steps from Marble The Green!)." },
-  { id: "Albert Einstein", type: "person", note: "Theoretical physicist — Kurt Gödel's closest Princeton friend and Freeman Dyson's IAS colleague (8 verified face-to-face steps from Marble The Green!)." },
+  { id: "Stephen Hawking", type: "person", note: "Theoretical physicist - received the Presidential Medal of Freedom from Barack Obama in 2009, met Christopher Nolan, and was colleagues with Freeman Dyson." },
+  { id: "Freeman Dyson", type: "person", note: "Theoretical physicist & mathematician - worked face-to-face alongside Kurt Gödel and Albert Einstein at Princeton's Institute for Advanced Study starting in 1953!" },
+  { id: "Kurt Gödel", type: "person", note: "Legendary logician & mathematician - worked down the hall from Freeman Dyson and Albert Einstein at Princeton IAS (8 verified face-to-face steps from Marble The Green!)." },
+  { id: "Albert Einstein", type: "person", note: "Theoretical physicist - Kurt Gödel's closest Princeton friend and Freeman Dyson's IAS colleague (8 verified face-to-face steps from Marble The Green!)." },
 
   // Pixar & Nickelodeon Hubs (Real Cast Interactions)
   { id: "Toy Story", type: "movie", note: "Pixar franchise uniting Tom Hanks, Tim Allen, and Emily Ricks (voice of Bonnie in Toy Story 3)." },
   { id: "Tom Hanks", type: "person", note: "Woody in Toy Story and co-star with Leonardo DiCaprio in Catch Me If You Can!" },
   { id: "Tim Allen", type: "person", note: "Buzz Lightyear in Toy Story alongside Tom Hanks." },
-  { id: "Nickelodeon", type: "tv", note: "Network hub unifying iCarly, Drake & Josh, Zoey 101, Ned's Declassified, Avatar: The Last Airbender, and SpongeBob!" },
+  { id: "Nickelodeon", type: "tv", note: "Network hub unifying Butch Hartman, iCarly, Drake & Josh, Zoey 101, Ned's Declassified, Avatar: The Last Airbender, and SpongeBob!" },
   { id: "SpongeBob SquarePants", type: "tv", note: "Nickelodeon series featuring Jim Cummings in recording sessions." },
 
   // OSC & II Guest Stars
@@ -165,7 +166,7 @@ const rawNodes = [
   { id: "Michael & Cary Huang", type: "creator", note: "Co-creators of BFDI; met Markiplier in person at VidCon 2026 and collaborated with Inanimate Insanity." },
   { id: "Adam Katz", type: "creator", note: "Creator of Inanimate Insanity and voice of Nickel in both II and BFDI." },
   { id: "Inanimate Insanity", type: "tv", note: "Object show linked to BFDI, Adam Katz, Michael & Cary Huang, Samuel Thornbury, Niall Burns, Emily Ricks & Michaela Jill Murphy." },
-  { id: "Emily Ricks", type: "person", note: "Emily Ricks Hahn — voiced Éclair in Inanimate Insanity IV and Bonnie in Toy Story 3." },
+  { id: "Emily Ricks", type: "person", note: "Emily Ricks Hahn - voiced Éclair in Inanimate Insanity IV and Bonnie in Toy Story 3." },
   { id: "Michaela Jill Murphy (Jessie Flower)", type: "person", note: "Voice of Toph Beifong in Avatar: The Last Airbender and Melon in Inanimate Insanity IV; guested on Jim Cummings's podcast!" },
   { id: "Avatar: The Last Airbender", type: "tv", note: "Nickelodeon animated series starring Michaela Jill Murphy (Jessie Flower) as Toph Beifong." },
   { id: "Object Show 87", type: "tv", note: "Co-created by Samuel Thornbury and Niall Burns." },
@@ -173,20 +174,20 @@ const rawNodes = [
   { id: "Niall Burns", type: "creator", note: "Co-creator of Object Show 87, Inanimate Insanity designer, and BFDI: TPOT writer." },
 
   // YouTube, Ellen & Presidents
-  { id: "Ellen DeGeneres", type: "person", note: "Interviewed Barack & Michelle Obama, Maddie & Kenzie Ziegler, JoJo Siwa, Miranda Cosgrove, Lucy Hale, Ashley Benson, Jenna Ortega, Millie Bobby Brown, Zendaya, Tom Holland, Chris Pratt & RDJ in person!" },
+  { id: "Ellen DeGeneres", type: "person", note: "Interviewed Barack & Michelle Obama, Maddie Ziegler, JoJo Siwa, Miranda Cosgrove, Lucy Hale, Ashley Benson, Jenna Ortega, Millie Bobby Brown, Zendaya, Tom Holland, Chris Pratt & RDJ in person!" },
   { id: "Markiplier", type: "creator", note: "Met Michael & Cary Huang in person at VidCon 2026 and collaborated with MrBeast." },
   { id: "MrBeast", type: "creator", note: "Filmed with Miranda Cosgrove in 2021 and collaborated with Markiplier & TommyInnit." },
   { id: "TommyInnit", type: "creator", note: "Interviewed Jesse Tyler Ferguson on 100 Questions and collaborated with MrBeast." },
   { id: "Michelle Obama", type: "person", note: "Filmed on set with Miranda Cosgrove for iCarly ('iMeet the First Lady') and interviewed on Ellen." },
-  { id: "Barack Obama", type: "person", note: "44th U.S. President — met Stephen Hawking at the White House in 2009 and interviewed on Ellen." },
+  { id: "Barack Obama", type: "person", note: "44th U.S. President - met Stephen Hawking at the White House in 2009 and interviewed on Ellen." },
 
   // Dance Moms & Maddie/Kenzie/JoJo
   { id: "Rosie O'Donnell", type: "person", note: "Guest-starred on BFDI and appeared on Dance Moms with Abby Lee Miller." },
   { id: "Dance Moms", type: "tv", note: "Reality series featuring Abby Lee Miller, Maddie, Kenzie, JoJo Siwa, Rosie O'Donnell & Veronica Dunne." },
   { id: "Abby Lee Miller", type: "person", note: "ALDC instructor on Dance Moms; taught Maddie, Kenzie & JoJo and knows Rosie O'Donnell." },
   { id: "Maddie Ziegler", type: "person", note: "Dance Moms alum, PLL 6x05 dancer, In a Holidaze star, The Fallout star (with Jenna Ortega), Ellen guest, and Millie Bobby Brown's close friend." },
-  { id: "Kenzie Ziegler", type: "person", note: "Maddie's sister, Dance Moms alum, star of Total Eclipse, and in-person guest on The BunClub Show." },
-  { id: "JoJo Siwa", type: "person", note: "Dance Moms alum, Ellen guest, and filmed the 2020 Zoey 101 'Follow Me' video on set with the cast." },
+  { id: "Kenzie Ziegler", type: "person", note: "Maddie's sister, Dance Moms & ALDC alum (with Maddie & JoJo), star of Total Eclipse, and in-person guest on The BunClub Show." },
+  { id: "JoJo Siwa", type: "person", note: "Dance Moms & ALDC alum (with Maddie & Kenzie), Ellen guest, and filmed the 2020 Zoey 101 'Follow Me' video on set with the cast." },
 
   // Pretty Little Liars & Lowe / Holidaze Loop
   { id: "Pretty Little Liars", type: "tv", note: "Rosewood cast hub linking Tyler Blackburn, Tammin Sursok, Lucy Hale, Ashley Benson, Janel Parrish, Sasha Pieterse, Chad Lowe, Lindsey Shaw, Nicole Gale Anderson & Maddie Ziegler." },
@@ -218,7 +219,7 @@ const rawNodes = [
   { id: "Follow Me (2020 Video)", type: "movie", note: "Zoey 101 cast reunion music video filmed on set with JoJo Siwa." },
   { id: "Ned's Declassified", type: "tv", note: "Nickelodeon series starring Lindsey Shaw (Moze), Daniel Curtis Lee (Cookie), and Daran Norris (Gordy)." },
   { id: "Daniel Curtis Lee", type: "person", note: "Cookie on Ned's Declassified; also appeared on Glee alongside Grant Gustin." },
-  { id: "Daran Norris", type: "person", note: "Gordy on Ned's Declassified." },
+  { id: "Daran Norris", type: "person", note: "Gordy on Ned's Declassified and voice of Cosmo & Mr. Turner for Butch Hartman on The Fairly OddParents!" },
   { id: "Glee", type: "tv", note: "Featured Daniel Curtis Lee and Grant Gustin (Sebastian Smythe)." },
   { id: "Puppy Love", type: "movie", note: "Rom-com co-starring Lucy Hale and Grant Gustin." },
   { id: "Grant Gustin", type: "person", note: "Barry Allen on The CW Flash; starred in Puppy Love and Glee." },
@@ -278,15 +279,21 @@ const rawNodes = [
 ];
 
 const rawEdges = [
-  // Direct Marble The Green Anchors (6!)
+  // Direct Marble The Green Anchors (7!)
   ["Marble The Green", "katyj98"],
   ["Marble The Green", "Tyler Blackburn"],
   ["Marble The Green", "Tammin Sursok"],
   ["Marble The Green", "The BunClub Show"],
   ["Marble The Green", "Christina Lauren"],
   ["Marble The Green", "Jim Cummings"],
+  ["Marble The Green", "Butch Hartman"],
   ["The BunClub Show", "Kenzie Ziegler"],
   ["Christina Lauren", "In a Holidaze"],
+
+  // Butch Hartman Links
+  ["Butch Hartman", "Daran Norris"],
+  ["Butch Hartman", "Jim Cummings"],
+  ["Butch Hartman", "Nickelodeon"],
 
   // Princeton Physics Chain (100% Face-to-Face!)
   ["Barack Obama", "Stephen Hawking"],
@@ -314,9 +321,8 @@ const rawEdges = [
   ["Jim Cummings", "Skylanders Academy"],
   ["Jim Cummings", "Michaela Jill Murphy (Jessie Flower)"],
 
-  // Ellen DeGeneres Links
+  // Ellen DeGeneres Links (Kenzie removed - routes via Maddie/JoJo/Dance Moms!)
   ["Ellen DeGeneres", "Maddie Ziegler"],
-  ["Ellen DeGeneres", "Kenzie Ziegler"],
   ["Ellen DeGeneres", "JoJo Siwa"],
   ["Ellen DeGeneres", "Barack Obama"],
   ["Ellen DeGeneres", "Michelle Obama"],
@@ -380,12 +386,14 @@ const rawEdges = [
   ["Jonas", "Jonas Brothers"],
   ["Jonas Brothers", "Camp Rock"],
 
-  // Holidaze, Lowe & Dance Moms
+  // Holidaze, Lowe & Dance Moms (Kenzie <-> Maddie & JoJo!)
   ["Maddie Ziegler", "In a Holidaze"],
   ["In a Holidaze", "Rob Lowe"],
   ["Rob Lowe", "Chad Lowe"],
   ["Maddie Ziegler", "Dance Moms"],
   ["Maddie Ziegler", "Kenzie Ziegler"],
+  ["Kenzie Ziegler", "JoJo Siwa"],
+  ["Maddie Ziegler", "JoJo Siwa"],
   ["Maddie Ziegler", "Abby Lee Miller"],
   ["Kenzie Ziegler", "Abby Lee Miller"],
   ["JoJo Siwa", "Abby Lee Miller"],
@@ -513,7 +521,6 @@ rawEdges.forEach(([a, b]) => {
 const startSelect = document.getElementById("startSelect");
 const endSelect = document.getElementById("endSelect");
 const sortedIds = [...nodeMap.keys()].sort((a, b) => a.localeCompare(b));
-
 sortedIds.forEach(id => {
   startSelect.add(new Option(id, id));
   endSelect.add(new Option(id, id));
@@ -561,12 +568,10 @@ function findAllShortestPaths(startId, endId) {
   let visitedDepth = new Map([[startId, 0]]);
   let results = [];
   let shortestLen = Infinity;
-
   while (queue.length > 0) {
     const path = queue.shift();
     if (path.length > shortestLen) break;
     const curr = path[path.length - 1];
-
     for (const next of adj.get(curr) || []) {
       const nextDepth = path.length;
       if (!visitedDepth.has(next) || visitedDepth.get(next) === nextDepth) {
@@ -587,26 +592,22 @@ function findAllShortestPaths(startId, endId) {
 function showNodeInfo(node) {
   selectedNode = node;
   const neighbors = adj.get(node.id) || [];
-  infoCard.innerHTML = `
-    <strong>${node.id}</strong> (${neighbors.length} links)<br/>
-    <span style="color:#cbd5e1;">${node.note}</span><br/>
-    <span style="color:#94a3b8;font-size:0.75rem;">Connected to: ${neighbors.join(", ")}</span>
-  `;
+  infoCard.innerHTML =
+    `<strong>${node.id}</strong> (${neighbors.length} links)<br/>` +
+    `<span style="color:#cbd5e1;">${node.note}</span><br/>` +
+    `<span style="color:#94a3b8;font-size:0.75rem;">Connected to: ${neighbors.join(", ")}</span>`;
 }
 
 document.getElementById("traceBtn").addEventListener("click", () => {
   const s = startSelect.value;
   const e = endSelect.value;
   const paths = findAllShortestPaths(s, e);
-
   highlightedPathNodes.clear();
   highlightedPathEdges.clear();
-
   if (!paths.length) {
     infoCard.innerHTML = `<strong>No path found</strong> between ${s} and ${e}.`;
     return;
   }
-
   paths.forEach(path => {
     path.forEach(id => highlightedPathNodes.add(id));
     for (let i = 0; i < path.length - 1; i++) {
@@ -614,15 +615,16 @@ document.getElementById("traceBtn").addEventListener("click", () => {
       highlightedPathEdges.add(`${path[i + 1]}||${path[i]}`);
     }
   });
-
   const steps = paths[0].length - 1;
   const label = paths.length > 1
     ? `<strong>${paths.length} Tied Shortest Bridges (${steps} steps):</strong>`
     : `<strong>Shortest Bridge (${steps} steps):</strong>`;
   const rows = paths.slice(0, 5).map(p =>
-    `<div class="path-row">${p.map(n => `<span class="path-badge">${n}</span>`).join(" → ")}</div>`
+    `<div class="path-row">${p.map(n => `<span class="path-badge">${n}</span>`).join(" -> ")}</div>`
   ).join("");
-  const extra = paths.length > 5 ? `<div style="color:#94a3b8;font-size:0.74rem;margin-top:4px;">+ ${paths.length - 5} more tied routes highlighted on graph</div>` : "";
+  const extra = paths.length > 5
+    ? `<div style="color:#94a3b8;font-size:0.74rem;margin-top:4px;">+ ${paths.length - 5} more tied routes highlighted on graph</div>`
+    : "";
   infoCard.innerHTML = `${label}${rows}${extra}`;
 });
 
@@ -691,7 +693,6 @@ function stepPhysics() {
   const springLen = 115;
   const springK = 0.025;
   const damping = 0.85;
-
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
     for (let j = i + 1; j < nodes.length; j++) {
@@ -707,7 +708,6 @@ function stepPhysics() {
       b.vx -= fx; b.vy -= fy;
     }
   }
-
   for (const edge of edges) {
     const a = edge.source;
     const b = edge.target;
@@ -720,7 +720,6 @@ function stepPhysics() {
     a.vx += fx; a.vy += fy;
     b.vx -= fx; b.vy -= fy;
   }
-
   for (const n of nodes) {
     if (n === draggingNode) continue;
     n.vx -= n.x * 0.002;
@@ -740,16 +739,13 @@ function render() {
   ctx.scale(zoom, zoom);
 
   const hasPath = highlightedPathNodes.size > 0;
-
   for (const edge of edges) {
     const key = `${edge.source.id}||${edge.target.id}`;
     const isPathEdge = highlightedPathEdges.has(key);
     const isSelectedEdge = selectedNode && (edge.source.id === selectedNode.id || edge.target.id === selectedNode.id);
-
     ctx.beginPath();
     ctx.moveTo(edge.source.x, edge.source.y);
     ctx.lineTo(edge.target.x, edge.target.y);
-
     if (isPathEdge) {
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 3.2;
@@ -769,20 +765,16 @@ function render() {
     const isSelected = selectedNode && selectedNode.id === n.id;
     const isSearchMatch = searchTerm && n.id.toLowerCase().includes(searchTerm);
     const dimmed = hasPath && !isPathNode && !isSearchMatch;
-
     const r = isOrigin ? 14 : (isPathNode || isSelected ? 11 : 8);
-
     ctx.beginPath();
     ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
     ctx.fillStyle = dimmed ? "rgba(71, 85, 105, 0.35)" : COLORS[n.type];
     ctx.fill();
-
     if (isPathNode || isSelected || isSearchMatch || isOrigin) {
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = isPathNode ? "#f59e0b" : "#ffffff";
       ctx.stroke();
     }
-
     ctx.font = (isOrigin || isPathNode || isSelected ? "700 " : "500 ") + "11px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillStyle = dimmed ? "rgba(148, 163, 184, 0.3)" : "#f8fafc";
